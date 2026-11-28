@@ -6,6 +6,7 @@
 #include "IImage.h"
 #include "IInstance.h"
 #include "IGraphicsPipeline.h"
+#include "IComputePipeline.h"
 #include "IShaderModule.h"
 #include "ISurface.h"
 #include "ISwapChain.h"
@@ -44,6 +45,9 @@ namespace EnigmaRHI
 
 		virtual IGraphicsPipeline* InstantiateGraphicsPipeline() = 0;
 		virtual void DeletePipeline(IGraphicsPipeline* pipeline) { delete pipeline; }
+
+		virtual IComputePipeline* InstantiateComputePipeline() = 0;
+		virtual void DeleteComputePipeline(IComputePipeline* pipeline) { delete pipeline; }
 
 		virtual IShaderModule* InstantiateShaderModule() = 0;
 		virtual void DeleteShaderModule(IShaderModule* shaderModule) { delete shaderModule; }
