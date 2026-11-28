@@ -27,6 +27,7 @@ namespace EnigmaRHI
 
         void DrawIndexed(uint32_t indexCount, uint32_t instanceCount = 1) override;
         void Draw(uint32_t vertexCount, uint32_t instanceCount) override;
+        void Dispatch(uint32_t groupCountX, uint32_t groupCountY, uint32_t groupCountZ) override;
 
         void TransitionImage(IImage* image, EImageLayout newLayout) override;
 

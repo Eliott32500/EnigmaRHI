@@ -200,6 +200,11 @@ void EnigmaRHI::VulkanCommandBuffer::Draw(uint32_t vertexCount, uint32_t instanc
     vkCmdDraw(commandBuffer, vertexCount, instanceCount, 0, 0);
 }
 
+void EnigmaRHI::VulkanCommandBuffer::Dispatch(uint32_t groupCountX, uint32_t groupCountY, uint32_t groupCountZ)
+{
+    vkCmdDispatch(commandBuffer, groupCountX, groupCountY, groupCountZ);
+}
+
 void EnigmaRHI::VulkanCommandBuffer::TransitionImage(IImage* image, EImageLayout newLayout)
 {
     image->API_Vulkan().RecordTransition(commandBuffer, Utilities::ToVulkanImageLayout(newLayout));
