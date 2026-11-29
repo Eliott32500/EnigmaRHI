@@ -2,7 +2,7 @@
 
 namespace EnigmaRHI
 {
-	class VulkanPipeline;
+	struct VulkanPipeline;
 
 	class IPipeline
 	{

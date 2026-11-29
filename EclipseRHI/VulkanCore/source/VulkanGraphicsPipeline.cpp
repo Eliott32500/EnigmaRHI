@@ -4,12 +4,22 @@
 #include "VulkanDeviceCapabilities.h"
 #include "VulkanBindingLayout.h"
 #include "VulkanImageTypes.h"
+#include "VulkanCheck.h"
 
 void EnigmaRHI::VulkanGraphicsPipeline::Create(const GraphicsPipelineDesc& gp, const Shader& shader, IDevice* device, IBindingLayout* layout, EImageFormat colorFormat)
 {
-	std::vector<VkPipelineShaderStageCreateInfo> shaderStages = CreateShaderInfo(shader);
+	if (pipeline.handle != VK_NULL_HANDLE || pipeline.layout != VK_NULL_HANDLE)
+		Destroy(device);
 
-	//NEW VERSION IMPLEMENTED
+	if (!shader.vertShader)
+		LOG_FATAL(ELogCategory::VULKAN, "GraphicsPipeline::Create : Shader::vertShader is required");
+
+	if (!layout)
+		LOG_FATAL(ELogCategory::VULKAN, "GraphicsPipeline::Create : binding layout is null");
+
+	pipeline.bindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
+
+	std::vector<VkPipelineShaderStageCreateInfo> shaderStages = CreateShaderInfo(shader);
 
 	std::vector<VkVertexInputBindingDescription> bindings;
 
@@ -79,8 +89,7 @@ void EnigmaRHI::VulkanGraphicsPipeline::Create(const GraphicsPipelineDesc& gp, c
 	//Color blending
 	EnigmaRHI::Utilities::VulkanColorBlendState colorBlending = Utilities::ToVulkanColorBlendState(gp.blendStates);
 
-	///////// PIPELINE LAYOUT ////////  (Uniform in OGL)
-
+	//Pipeline layout
 	VkDescriptorSetLayout setLayout = layout->API_Vulkan().GetHandle();
 
 	VkPipelineLayoutCreateInfo pipelineLayoutInfo
@@ -92,11 +101,8 @@ void EnigmaRHI::VulkanGraphicsPipeline::Create(const GraphicsPipelineDesc& gp, c
 		.pPushConstantRanges = nullptr, // Optional
 	};
 
-	if (vkCreatePipelineLayout(device->API_Vulkan().GetHandle(), &pipelineLayoutInfo, nullptr, &pipeline.layout) != VK_SUCCESS)
-	{
-		LOG_ERROR(ELogCategory::VULKAN, "Failed to create pipeline layout !");
-		return;
-	}
+	VK_CHECK(vkCreatePipelineLayout(device->API_Vulkan().GetHandle(), &pipelineLayoutInfo, nullptr, &pipeline.layout),
+		"Failed to create pipeline layout");
 
 	VkPipelineDepthStencilStateCreateInfo depthStencil = Utilities::ToVulkanDepthStencilPipelineState(gp.depthStencilState);
 
@@ -164,10 +170,8 @@ void EnigmaRHI::VulkanGraphicsPipeline::Create(const GraphicsPipelineDesc& gp, c
 		.basePipelineIndex = -1, // Optional
 	};
 
-	pipeline.bindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
-
-	if (vkCreateGraphicsPipelines(device->API_Vulkan().GetHandle(), VK_NULL_HANDLE, 1, &graphicsPipelineInfo, nullptr, &pipeline.handle) != VK_SUCCESS)
-		LOG_FATAL(ELogCategory::VULKAN, "Failed to create vulkan pipeline !");
+	VK_CHECK(vkCreateGraphicsPipelines(device->API_Vulkan().GetHandle(), VK_NULL_HANDLE, 1, &graphicsPipelineInfo, nullptr, &pipeline.handle),
+		"Failed to create graphics pipeline");
 }
 
 void EnigmaRHI::VulkanGraphicsPipeline::Destroy(IDevice* device)

@@ -2,12 +2,19 @@
 #include "VulkanShaderModule.h"
 #include "VulkanPipelineTypes.h"
 #include "RHILog.h"
-#include "VulkanDeviceCapabilities.h"
+#include "VulkanCheck.h"
 #include "VulkanBindingLayout.h"
-#include "VulkanImageTypes.h"
 
 void EnigmaRHI::VulkanComputePipeline::Create(IShaderModule& shader, IDevice* device, IBindingLayout* layout)
 {
+	if (pipeline.handle != VK_NULL_HANDLE || pipeline.layout != VK_NULL_HANDLE)
+		Destroy(device);
+
+	if (!layout)
+		LOG_FATAL(ELogCategory::VULKAN, "Binding layout is null");
+
+	pipeline.bindPoint = VK_PIPELINE_BIND_POINT_COMPUTE;
+
 	VkPipelineShaderStageCreateInfo shaderStage
 	{
 		.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
@@ -25,24 +32,32 @@ void EnigmaRHI::VulkanComputePipeline::Create(IShaderModule& shader, IDevice* de
 		.pSetLayouts = &setLayout,
 	};
 
-	if (vkCreatePipelineLayout(device->API_Vulkan().GetHandle(), &pipelineLayoutInfo, nullptr, &pipeline.layout) != VK_SUCCESS)
-		LOG_ERROR(ELogCategory::VULKAN, "Failed to create compute pipeline layout!");
+	VkDevice vkDevice = device->API_Vulkan().GetHandle();
+
+	VK_CHECK(vkCreatePipelineLayout(vkDevice, &pipelineLayoutInfo, nullptr, &pipeline.layout),
+		"Failed to create compute pipeline layout");
 
 	VkComputePipelineCreateInfo pipelineInfo
 	{
 		.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO,
 		.stage = shaderStage,
-		.layout = nullptr,
+		.layout = pipeline.layout,
 	};
 
-	pipeline.bindPoint = VK_PIPELINE_BIND_POINT_COMPUTE;
-
-	if (vkCreateComputePipelines(device->API_Vulkan().GetHandle(), VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &pipeline.handle))
-		LOG_ERROR(ELogCategory::VULKAN, "Failed to create compute pipeline !");
+	VK_CHECK(vkCreateComputePipelines(vkDevice, VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &pipeline.handle),
+		"Failed to create compute pipeline");
 }
 
 void EnigmaRHI::VulkanComputePipeline::Destroy(IDevice* device)
 {
-	vkDestroyPipeline(device->API_Vulkan().GetHandle(), pipeline.handle, nullptr);
-	vkDestroyPipelineLayout(device->API_Vulkan().GetHandle(), pipeline.layout, nullptr);
+	VkDevice vkDevice = device->API_Vulkan().GetHandle();
+
+	if (pipeline.handle != VK_NULL_HANDLE)
+		vkDestroyPipeline(vkDevice, pipeline.handle, nullptr);
+
+	if (pipeline.layout != VK_NULL_HANDLE)
+		vkDestroyPipelineLayout(vkDevice, pipeline.layout, nullptr);
+
+	pipeline.handle = VK_NULL_HANDLE;
+	pipeline.layout = VK_NULL_HANDLE;
 }

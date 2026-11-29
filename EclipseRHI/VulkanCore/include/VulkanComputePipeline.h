@@ -12,10 +12,10 @@ namespace EnigmaRHI
 		void Create(IShaderModule& computeShaderModule, IDevice* device, IBindingLayout* layout) override;
 		void Destroy(IDevice* device) override;
 
-		VulkanPipeline& API_Vulkan() { return pipeline; }
+		VulkanPipeline& API_Vulkan() override { return pipeline; }
 
 	private:
 
-		VulkanPipeline pipeline;
+		VulkanPipeline pipeline{ VK_NULL_HANDLE, VK_NULL_HANDLE, VK_PIPELINE_BIND_POINT_COMPUTE };
 	};
 }
