@@ -150,9 +150,14 @@ void EnigmaRHI::VulkanGraphicsPipeline::Create(const GraphicsPipelineDesc& gp, c
 	std::vector<ColorBlendAttachmentState> blendStates = gp.blendStates;
 
 	if (blendStates.empty())
+	{
 		blendStates.assign(colorCount, ColorBlendAttachmentState{});
+	}
 	else if (blendStates.size() == 1)
-		blendStates.assign(colorCount, blendStates[0]);
+	{
+		const ColorBlendAttachmentState single = blendStates[0];
+		blendStates.assign(colorCount, single);
+	}
 
 	if (blendStates.size() != colorCount)
 		LOG_FATAL(ELogCategory::VULKAN, std::format("GraphicsPipeline::Create : blendStates has {} entries but the pipeline has {} color attachment(s)", gp.blendStates.size(), colorCount));

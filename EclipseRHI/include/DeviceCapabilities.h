@@ -38,7 +38,7 @@ namespace EnigmaRHI
         uint32_t maxTessellationPatchSize = 0;
 
         //Line
-        float lineWidthLimits[2];
+        float lineWidthLimits[2] = { 1.0f, 1.0f };
     };
 
     struct DeviceFeatures

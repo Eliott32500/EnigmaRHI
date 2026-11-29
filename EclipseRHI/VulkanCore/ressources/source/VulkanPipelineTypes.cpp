@@ -193,7 +193,15 @@ VkColorComponentFlags EnigmaRHI::Utilities::ToVulkanColorComponent(EColorMask co
 VkPipelineRasterizationStateCreateInfo EnigmaRHI::Utilities::ToVulkanRasterizationState(RasterizerPipelineState rasterization)
 {
 	DeviceLimits l = IDevice::GetCapabilities().limits;
-	float lineLimits[2] = { l.lineWidthLimits[0] ,l.lineWidthLimits[1] };
+	const float minLineWidth = l.lineWidthLimits[0];
+	const float maxLineWidth = l.lineWidthLimits[1];
+
+	float lineWidth = rasterization.lineWidth;
+
+	if (minLineWidth > 0.0f && minLineWidth <= maxLineWidth)
+		lineWidth = std::clamp(lineWidth, minLineWidth, maxLineWidth);
+	else
+		LOG_WARNING(ELogCategory::VULKAN, std::format("Invalid device line width range [{}, {}] : line width left unclamped", minLineWidth, maxLineWidth));
 	
 	return VkPipelineRasterizationStateCreateInfo{
 		.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO,
@@ -209,7 +217,7 @@ VkPipelineRasterizationStateCreateInfo EnigmaRHI::Utilities::ToVulkanRasterizati
 		.depthBiasClamp = rasterization.depthBiasClamp,
 		.depthBiasSlopeFactor = rasterization.depthBiasSlopeFactor,
 
-		.lineWidth = std::clamp(rasterization.lineWidth, lineLimits[0], lineLimits[1]),
+		.lineWidth = lineWidth,
 	};
 }
 
