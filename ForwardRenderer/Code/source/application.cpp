@@ -50,8 +50,8 @@ void Application::InitAPI()
 
 	EnigmaRHI::WindowInfo windowInfo
 	{
-		.hInstance = GetModuleHandle(nullptr),
-		.hwnd = glfwGetWin32Window(mainWindow)
+		.nativeInstance = GetModuleHandle(nullptr),
+		.nativeWindow = glfwGetWin32Window(mainWindow)
 	};
 
 	instance->Create(instanceInfo);

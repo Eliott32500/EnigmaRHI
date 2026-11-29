@@ -1,11 +1,8 @@
 #pragma once
 
-#include <GLFW/glfw3.h>
-#define GLFW_EXPOSE_NATIVE_WIN32
-#include <GLFW/glfw3native.h>
-
 #include "RHI/IInstance.h"
 #include <iostream>
+#include <stdexcept>
 
 
 namespace EnigmaRHI
@@ -14,8 +11,8 @@ namespace EnigmaRHI
 
 	struct WindowInfo
 	{
-		HINSTANCE hInstance;
-		HWND hwnd;
+		void* nativeInstance = nullptr;
+		void* nativeWindow = nullptr;
 	};
 
 	class ISurface

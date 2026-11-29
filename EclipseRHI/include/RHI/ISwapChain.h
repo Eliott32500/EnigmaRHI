@@ -1,8 +1,8 @@
 #pragma once
 
-#include <GLFW/glfw3.h>
-#define GLFW_EXPOSE_NATIVE_WIN32
-#include <GLFW/glfw3native.h>
+#include <cstdint>
+#include <stdexcept>
+#include <vector>
 
 #include "RHI/IDevice.h"
 #include "RHI/types/ImageTypes.h"
