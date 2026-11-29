@@ -5,8 +5,9 @@
 #include "VulkanBindingLayout.h"
 #include "VulkanImageTypes.h"
 #include "VulkanCheck.h"
+#include <cstring>
 
-void EnigmaRHI::VulkanGraphicsPipeline::Create(const GraphicsPipelineDesc& gp, const Shader& shader, IDevice* device, IBindingLayout* layout, EImageFormat colorFormat)
+void EnigmaRHI::VulkanGraphicsPipeline::Create(const GraphicsPipelineDesc& gp, const Shader& shader, IDevice* device, IBindingLayout* layout)
 {
 	if (pipeline.handle != VK_NULL_HANDLE || pipeline.layout != VK_NULL_HANDLE)
 		Destroy(device);
@@ -18,6 +19,36 @@ void EnigmaRHI::VulkanGraphicsPipeline::Create(const GraphicsPipelineDesc& gp, c
 		LOG_FATAL(ELogCategory::VULKAN, "GraphicsPipeline::Create : binding layout is null");
 
 	pipeline.bindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
+
+	const DeviceFeatures features = IDevice::GetCapabilities().features;
+	const DeviceLimits limits = IDevice::GetCapabilities().limits;
+
+	const uint32_t colorCount = static_cast<uint32_t>(gp.colorFormats.size());
+
+	if (colorCount > limits.maxColorAttachments)
+		LOG_FATAL(ELogCategory::VULKAN, std::format("GraphicsPipeline::Create : {} color attachments requested, the device supports {}", colorCount, limits.maxColorAttachments));
+
+	std::vector<VkFormat> vkColorFormats;
+	vkColorFormats.reserve(colorCount);
+
+	for (const EImageFormat format : gp.colorFormats)
+	{
+		if (format == EImageFormat::UNDEFINED || Utilities::HasDepthComponent(format))
+			LOG_FATAL(ELogCategory::VULKAN, "GraphicsPipeline::Create : colorFormats must only contain color formats");
+
+		vkColorFormats.push_back(Utilities::ToVulkanFormat(format));
+	}
+
+	const bool hasDepthStencil = gp.depthFormat != EImageFormat::UNDEFINED;
+
+	if (hasDepthStencil && !Utilities::HasDepthComponent(gp.depthFormat))
+		LOG_FATAL(ELogCategory::VULKAN, "GraphicsPipeline::Create : depthFormat must be a depth(/stencil) format or UNDEFINED");
+
+	if (colorCount == 0 && !hasDepthStencil)
+		LOG_FATAL(ELogCategory::VULKAN, "GraphicsPipeline::Create : the pipeline has no attachment (set colorFormats and/or depthFormat)");
+
+	const VkFormat vkDepthFormat = hasDepthStencil ? Utilities::ToVulkanFormat(gp.depthFormat) : VK_FORMAT_UNDEFINED;
+	const VkFormat vkStencilFormat = (hasDepthStencil && Utilities::HasStencilComponent(gp.depthFormat)) ? vkDepthFormat : VK_FORMAT_UNDEFINED;
 
 	std::vector<VkPipelineShaderStageCreateInfo> shaderStages = CreateShaderInfo(shader);
 
@@ -87,7 +118,26 @@ void EnigmaRHI::VulkanGraphicsPipeline::Create(const GraphicsPipelineDesc& gp, c
 	VkPipelineMultisampleStateCreateInfo multisampling = Utilities::ToVulkanMultisampleState(gp.multisampleState);
 
 	//Color blending
-	EnigmaRHI::Utilities::VulkanColorBlendState colorBlending = Utilities::ToVulkanColorBlendState(gp.blendStates);
+	std::vector<ColorBlendAttachmentState> blendStates = gp.blendStates;
+
+	if (blendStates.empty())
+		blendStates.assign(colorCount, ColorBlendAttachmentState{});
+	else if (blendStates.size() == 1)
+		blendStates.assign(colorCount, blendStates[0]);
+
+	if (blendStates.size() != colorCount)
+		LOG_FATAL(ELogCategory::VULKAN, std::format("GraphicsPipeline::Create : blendStates has {} entries but the pipeline has {} color attachment(s)", gp.blendStates.size(), colorCount));
+
+	EnigmaRHI::Utilities::VulkanColorBlendState colorBlending = Utilities::ToVulkanColorBlendState(blendStates);
+
+	if (!features.independentBlend)
+	{
+		for (size_t i = 1; i < colorBlending.attachments.size(); i++)
+		{
+			if (std::memcmp(&colorBlending.attachments[i], &colorBlending.attachments[0], sizeof(VkPipelineColorBlendAttachmentState)) != 0)
+				LOG_FATAL(ELogCategory::VULKAN, "GraphicsPipeline::Create : different blend states per attachment need DeviceFeatures::independentBlend (not supported by this device)");
+		}
+	}
 
 	//Pipeline layout
 	VkDescriptorSetLayout setLayout = layout->API_Vulkan().GetHandle();
@@ -105,8 +155,6 @@ void EnigmaRHI::VulkanGraphicsPipeline::Create(const GraphicsPipelineDesc& gp, c
 		"Failed to create pipeline layout");
 
 	VkPipelineDepthStencilStateCreateInfo depthStencil = Utilities::ToVulkanDepthStencilPipelineState(gp.depthStencilState);
-
-	const DeviceFeatures features = IDevice::GetCapabilities().features;
 
 	if (rasterizer.polygonMode != VK_POLYGON_MODE_FILL && !features.fillModeNonSolid)
 	{
@@ -126,25 +174,19 @@ void EnigmaRHI::VulkanGraphicsPipeline::Create(const GraphicsPipelineDesc& gp, c
 		multisampling.sampleShadingEnable = VK_FALSE;
 	}
 
-	if (depthStencil.depthBoundsTestEnable && !features.depthBounds)
+	if (hasDepthStencil && depthStencil.depthBoundsTestEnable && !features.depthBounds)
 	{
 		LOG_WARNING(ELogCategory::VULKAN, "depthBounds is not supported : depth bounds test disabled");
 		depthStencil.depthBoundsTestEnable = VK_FALSE;
 	}
 
-	VkFormat vkColorFormat = Utilities::ToVulkanFormat(colorFormat);
-
-	const EImageFormat depthImageFormat = device->FindDepthFormat();
-	VkFormat depthFormat = Utilities::ToVulkanFormat(depthImageFormat);
-	VkFormat stencilFormat = Utilities::HasStencilComponent(depthImageFormat) ? depthFormat : VK_FORMAT_UNDEFINED;
-
 	VkPipelineRenderingCreateInfoKHR renderingPipelineInfo
 	{
 		.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO_KHR,
-		.colorAttachmentCount = 1,
-		.pColorAttachmentFormats = &vkColorFormat,
-		.depthAttachmentFormat = depthFormat,
-		.stencilAttachmentFormat = stencilFormat,
+		.colorAttachmentCount = colorCount,
+		.pColorAttachmentFormats = vkColorFormats.data(),
+		.depthAttachmentFormat = vkDepthFormat,
+		.stencilAttachmentFormat = vkStencilFormat,
 	};
 
 	VkGraphicsPipelineCreateInfo graphicsPipelineInfo
@@ -160,8 +202,8 @@ void EnigmaRHI::VulkanGraphicsPipeline::Create(const GraphicsPipelineDesc& gp, c
 		.pViewportState = &viewportState,
 		.pRasterizationState = &rasterizer,
 		.pMultisampleState = &multisampling,
-		.pDepthStencilState = &depthStencil,
-		.pColorBlendState = &colorBlending.info,
+		.pDepthStencilState = hasDepthStencil ? &depthStencil : nullptr,
+		.pColorBlendState = colorCount > 0 ? &colorBlending.info : nullptr,
 		.pDynamicState = &dynamicState,
 		.layout = pipeline.layout,
 		.renderPass = nullptr,

@@ -91,6 +91,8 @@ void Application::InitAPI()
 		.vertexBindings = {vBinding},
 		.vertexAttributes = vAttributes,
 		.blendStates = {EnigmaRHI::ColorBlendAttachmentState{}},
+		.colorFormats = { swapChain->GetSwapChainImageFormat() },
+		.depthFormat = device->FindDepthFormat(),
 	};
 
 	EnigmaRHI::Shader shader
@@ -99,7 +101,7 @@ void Application::InitAPI()
 		.fragShader = fragShader,
 	};
 
-	pipeline->Create(gp, shader, device, bindingLayout, swapChain->GetSwapChainImageFormat());
+	pipeline->Create(gp, shader, device, bindingLayout);
 
 	cam = new Camera(swapChain->GetSwapChainExtent().width, swapChain->GetSwapChainExtent().height);
 	cam->CreateCameraDataBuffer(device);

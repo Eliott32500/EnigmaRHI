@@ -23,8 +23,14 @@ namespace EnigmaRHI
 
 		MultisamplePipelineState multisampleState;
 
-		//One for each color attachment used
+		//One for each color attachment used.
 		std::vector<ColorBlendAttachmentState> blendStates;
+
+		//Formats of the attachments this pipeline renders into
+		std::vector<EImageFormat> colorFormats;
+		//depthFormat : EImageFormat::UNDEFINED = no depth/stencil attachment
+		//The stencil attachment format is deduced from it
+		EImageFormat depthFormat = EImageFormat::UNDEFINED;
 
 		DepthStencilPipelineState depthStencilState;
 
@@ -37,7 +43,7 @@ namespace EnigmaRHI
 	public:
 
 		virtual ~IGraphicsPipeline() = default;
-		virtual void Create(const GraphicsPipelineDesc& gp, const Shader& shader, IDevice* device, IBindingLayout* layout, EnigmaRHI::EImageFormat colorFormat) = 0;
+		virtual void Create(const GraphicsPipelineDesc& gp, const Shader& shader, IDevice* device, IBindingLayout* layout) = 0;
 		virtual void Destroy(IDevice* device) = 0;
 	};
 }
