@@ -4,6 +4,7 @@
 #include "VulkanFence.h"
 #include "VulkanCommandBuffer.h"   // adapte au nom réel de ton header
 #include "RHILog.h"
+#include "VulkanCheck.h"
 
 void EnigmaRHI::VulkanQueue::Init(VkDevice device, uint32_t family, ECommandQueueType t, uint32_t queueIndex)
 {
@@ -23,7 +24,7 @@ void EnigmaRHI::VulkanQueue::Submit(ICommandBuffer* cmd, ISwapChain* swapChain, 
         fence->API_Vulkan().GetHandle());
 
     if (result != VK_SUCCESS)
-        LOG_FATAL(ELogCategory::VULKAN, "Failed to submit command buffer !");
+        LOG_FATAL(ELogCategory::VULKAN, std::format("Failed to submit command buffer [{}]", Utilities::VkResultToString(result)));
 }
 
 VkResult EnigmaRHI::VulkanQueue::SubmitInternal(VkCommandBuffer cmd,

@@ -1,5 +1,7 @@
 #include "VulkanImage.h"
 #include "RHILog.h"
+#include "VulkanCheck.h"
+#include <bit>
 #include "VulkanCommonTypes.h"
 #include "VulkanDepthStencilTypes.h"
 #include <assert.h>
@@ -8,6 +10,9 @@
 
 void EnigmaRHI::VulkanImage::Create(IDevice* device, ImageDesc& imageDesc)
 {
+	if (image != VK_NULL_HANDLE)
+		Destroy(device);
+
 	const DeviceLimits& limits = device->GetCapabilities().limits;
 
 	uint32_t maxDim = 0;
@@ -39,6 +44,16 @@ void EnigmaRHI::VulkanImage::Create(IDevice* device, ImageDesc& imageDesc)
 		imageDesc.sampleCount = maxSamples;
 	}
 
+	//Vulkan requires mipLevels <= floor(log2(largest dimension)) + 1
+	const uint32_t largestDim = (std::max)({ imageDesc.extent.width, imageDesc.extent.height, (std::max)(1u, imageDesc.extent.depth) });
+	const uint32_t maxMipLevels = static_cast<uint32_t>(std::bit_width(largestDim));
+
+	if (imageDesc.mipLevels == 0 || imageDesc.mipLevels > maxMipLevels)
+	{
+		LOG_WARNING(ELogCategory::VULKAN, "mipLevels clamped to " + std::to_string(maxMipLevels));
+		imageDesc.mipLevels = (imageDesc.mipLevels == 0) ? 1 : maxMipLevels;
+	}
+
 	desc = imageDesc;
 
 	VkImageCreateFlags flags = 0;
@@ -67,8 +82,7 @@ void EnigmaRHI::VulkanImage::Create(IDevice* device, ImageDesc& imageDesc)
 	VulkanDevice& myDevice = device->API_Vulkan();
 	VkDevice vulkanDevice = myDevice.GetHandle();
 
-	if (vkCreateImage(vulkanDevice, &imageInfo, nullptr, &image) != VK_SUCCESS)
-		LOG_ERROR(ELogCategory::VULKAN, "Failed to create image !");
+	VK_CHECK(vkCreateImage(vulkanDevice, &imageInfo, nullptr, &image), "Failed to create image");
 
 	AllocateImageMemory(myDevice, image);
 
@@ -100,15 +114,17 @@ void EnigmaRHI::VulkanImage::AllocateImageMemory(const VulkanDevice& device, con
 		.memoryTypeIndex = device.GetPhysicalDevice().FindMemoryType(memRequirements.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT),
 	};
 
-	if (vkAllocateMemory(device.GetHandle(), &allocInfo, nullptr, &memory) != VK_SUCCESS)
-		LOG_ERROR(ELogCategory::VULKAN, "Failed to allocate image memory!");
+	VK_CHECK(vkAllocateMemory(device.GetHandle(), &allocInfo, nullptr, &memory), "Failed to allocate image memory");
 
-	vkBindImageMemory(device.GetHandle(), image, memory, 0);
+	VK_CHECK(vkBindImageMemory(device.GetHandle(), image, memory, 0), "Failed to bind image memory");
 }
 
 void EnigmaRHI::VulkanImage::UploadData(IDevice* device, VulkanCommandPool* commandPool, const ImageDesc& desc, const void* data)
 {
 	VulkanDevice& dev = device->API_Vulkan();
+
+	if (!data)
+		LOG_FATAL(ELogCategory::VULKAN, "Image::UploadData : data is null");
 
 	const VkDeviceSize imageSize = static_cast<VkDeviceSize>(desc.extent.width) * desc.extent.height
 		* (std::max)(1u, desc.extent.depth) * (std::max)(1u, desc.arrayLayers) * Utilities::BytesPerPixel(desc.format);
@@ -128,17 +144,7 @@ void EnigmaRHI::VulkanImage::UploadData(IDevice* device, VulkanCommandPool* comm
 	CopyFromBuffer(&dev, commandPool, stagingBuffer.GetHandle(), desc.extent);
 
 	if (desc.mipLevels > 1)
-	{
-		try
-		{
-			GenerateMipmaps(&dev, commandPool, desc);
-		}
-		catch (...)
-		{
-			stagingBuffer.Destroy(&dev);
-			throw;
-		}
-	}
+		GenerateMipmaps(&dev, commandPool, desc);
 	else
 		TransitionLayout(&dev, commandPool, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 
@@ -179,8 +185,7 @@ void EnigmaRHI::VulkanImage::CreateView(VulkanDevice* device, VkFormat format, V
 	viewInfo.subresourceRange.baseArrayLayer = 0;
 	viewInfo.subresourceRange.layerCount = 1;
 
-	if (vkCreateImageView(device->GetHandle(), &viewInfo, nullptr, &view) != VK_SUCCESS)
-		LOG_ERROR(ELogCategory::VULKAN, "Failed to create image view!");
+	VK_CHECK(vkCreateImageView(device->GetHandle(), &viewInfo, nullptr, &view), "Failed to create image view");
 }
 
 void EnigmaRHI::VulkanImage::CreateView(VulkanDevice* device, VkImageAspectFlags aspect)
@@ -205,8 +210,7 @@ void EnigmaRHI::VulkanImage::CreateView(VulkanDevice* device, VkImageAspectFlags
 	viewInfo.subresourceRange.baseArrayLayer = 0;
 	viewInfo.subresourceRange.layerCount = desc.arrayLayers;
 
-	if (vkCreateImageView(device->GetHandle(), &viewInfo, nullptr, &view) != VK_SUCCESS)
-		LOG_ERROR(ELogCategory::VULKAN, "Failed to create image view!");
+	VK_CHECK(vkCreateImageView(device->GetHandle(), &viewInfo, nullptr, &view), "Failed to create image view");
 }
 
 void EnigmaRHI::VulkanImage::CreateSampler(VulkanDevice* device, ImageSampler imageSampler)
@@ -255,8 +259,7 @@ void EnigmaRHI::VulkanImage::CreateSampler(VulkanDevice* device, ImageSampler im
 		.unnormalizedCoordinates = VK_FALSE,
 	};
 
-	if (vkCreateSampler(device->GetHandle(), &samplerInfo, nullptr, &sampler) != VK_SUCCESS)
-		LOG_ERROR(ELogCategory::VULKAN, "Failed to create texture sampler!");
+	VK_CHECK(vkCreateSampler(device->GetHandle(), &samplerInfo, nullptr, &sampler), "Failed to create texture sampler");
 }
 
 
@@ -345,7 +348,7 @@ void EnigmaRHI::VulkanImage::GenerateMipmaps(VulkanDevice* device, VulkanCommand
 		| VK_FORMAT_FEATURE_BLIT_SRC_BIT | VK_FORMAT_FEATURE_BLIT_DST_BIT;
 
 	if ((formatProperties.optimalTilingFeatures & requiredFeatures) != requiredFeatures)
-		throw std::runtime_error("texture image format does not support linear blitting!");
+		LOG_FATAL(ELogCategory::VULKAN, "GenerateMipmaps : image format does not support linear blitting (use CreateImageWithData, which disables mipmaps for such formats)");
 
 	VkCommandBuffer cmd = commandPool->BeginSingleTimeCommands(
 		device,

@@ -1,5 +1,6 @@
 #include "../include/IRenderInterface.h"
 #include "../VulkanCore/include/VulkanRenderInterface.h"
+#include "RHILog.h"
 
 EnigmaRHI::IRenderInterface* EnigmaRHI::IRenderInterface::CreateRenderInterface(ERenderAPI api)
 {
@@ -9,6 +10,6 @@ EnigmaRHI::IRenderInterface* EnigmaRHI::IRenderInterface::CreateRenderInterface(
 			return new VulkanRenderInterface();
 
 		default:
-			throw std::runtime_error("Unsupported API");
+			LOG_FATAL(ELogCategory::RHI, "IRenderInterface::CreateRenderInterface : unsupported API");
 	}
 }

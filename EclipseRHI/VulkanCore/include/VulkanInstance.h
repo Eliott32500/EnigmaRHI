@@ -26,18 +26,17 @@ namespace EnigmaRHI
 
 	private:
 
-		VkInstance instance{};
+		VkInstance instance = VK_NULL_HANDLE;
 
 		const std::vector<const char*> validationLayers = { "VK_LAYER_KHRONOS_validation" };
 		static constexpr uint32_t requiredVulkanVersion = VK_MAKE_API_VERSION(0, 1, 3, 0);
-		VkDebugUtilsMessengerEXT debugMessenger;
+		VkDebugUtilsMessengerEXT debugMessenger = VK_NULL_HANDLE;
 
 #ifdef NDEBUG
-		const bool enableValidationLayers = false;
+		bool enableValidationLayers = false;
 #else
-		const bool enableValidationLayers = true;
+		bool enableValidationLayers = true;
 #endif
-
 
 		VkResult CreateDebugUtilsMessengerEXT(VkInstance instance,
 			const VkDebugUtilsMessengerCreateInfoEXT* pCreateInfo,

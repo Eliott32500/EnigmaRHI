@@ -6,12 +6,16 @@
 #include "VulkanBindingLayout.h"
 #include "VulkanBindingSet.h"
 #include "RHILog.h"
+#include "VulkanCheck.h"
 #include <set>
 
 namespace EnigmaRHI
 {
     void VulkanDevice::Create(IInstance* instance, ISurface* surface)
     {
+        if (logicalDevice != VK_NULL_HANDLE)
+            Destroy();
+
         physicalVulkanDevice.Pick(&instance->API_Vulkan(), &surface->API_Vulkan());
         CreateLogicalDevice();
 
@@ -20,13 +24,17 @@ namespace EnigmaRHI
 
     void VulkanDevice::Destroy()
     {
-        vkDestroyDescriptorPool(logicalDevice, descriptorPool, nullptr);
+        if (logicalDevice == VK_NULL_HANDLE)
+            return;
 
-        if (logicalDevice != VK_NULL_HANDLE)
+        if (descriptorPool != VK_NULL_HANDLE)
         {
-            vkDestroyDevice(logicalDevice, nullptr);
-            logicalDevice = VK_NULL_HANDLE;
+            vkDestroyDescriptorPool(logicalDevice, descriptorPool, nullptr);
+            descriptorPool = VK_NULL_HANDLE;
         }
+
+        vkDestroyDevice(logicalDevice, nullptr);
+        logicalDevice = VK_NULL_HANDLE;
     }
 
     void VulkanDevice::CreateLogicalDevice()
@@ -46,7 +54,6 @@ namespace EnigmaRHI
             queueInfos.push_back(info);
         }
 
-        // Required features requises checked in VulkanPhysicalDevice::Pick + optional supported features
         VkPhysicalDeviceFeatures supported{};
         vkGetPhysicalDeviceFeatures(physicalVulkanDevice.Handle(), &supported);
 
@@ -98,8 +105,7 @@ namespace EnigmaRHI
             .pEnabledFeatures = nullptr,
         };
 
-        if (vkCreateDevice(physicalVulkanDevice.Handle(), &createInfo, nullptr, &logicalDevice) != VK_SUCCESS)
-            LOG_FATAL(ELogCategory::VULKAN, "Failed to create logical device !");
+        VK_CHECK(vkCreateDevice(physicalVulkanDevice.Handle(), &createInfo, nullptr, &logicalDevice), "Failed to create logical device");
 
         capabilities.features = required;   // = ce qui est reellement active sur le device
 
@@ -120,6 +126,9 @@ namespace EnigmaRHI
 
     IBuffer* VulkanDevice::CreateBufferWithData(ICommandPool* commandPool, const BufferDesc& desc, const void* data)
     {
+        if (!data)
+            LOG_FATAL(ELogCategory::VULKAN, "CreateBufferWithData : data is null");
+
         BufferDesc stagingDesc{ .size = desc.size, .usage = EBufferUsage::TRANSFER_SRC, .access = EMemoryAccess::CPU_TO_GPU };
         IBuffer* staging = CreateBuffer(stagingDesc);
         staging->Write(this, data, desc.size);
@@ -150,11 +159,29 @@ namespace EnigmaRHI
 
     IImage* VulkanDevice::CreateImageWithData(ICommandPool* commandPool, const ImageDesc& desc, const void* data)
     {
+        if (!data)
+            LOG_FATAL(ELogCategory::VULKAN, "CreateImageWithData : data is null");
+
         ImageDesc d = desc;
         d.usage |= EImageUsage::SAMPLED | EImageUsage::TRANSFER_DST;
 
         if (d.mipLevels > 1)
-            d.usage |= EImageUsage::TRANSFER_SRC;
+        {
+            //Mipmaps are generated with vkCmdBlitImage : if the format cannot be blitted/filtered -> keep a single level
+            VkFormatProperties props;
+            vkGetPhysicalDeviceFormatProperties(physicalVulkanDevice.Handle(), Utilities::ToVulkanFormat(d.format), &props);
+
+            constexpr VkFormatFeatureFlags needed = VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT
+                | VK_FORMAT_FEATURE_BLIT_SRC_BIT | VK_FORMAT_FEATURE_BLIT_DST_BIT;
+
+            if ((props.optimalTilingFeatures & needed) != needed)
+            {
+                LOG_WARNING(ELogCategory::VULKAN, "Image format does not support linear blitting : mipmaps disabled for this image");
+                d.mipLevels = 1;
+            }
+            else
+                d.usage |= EImageUsage::TRANSFER_SRC;
+        }
 
         VulkanImage* image = new VulkanImage();
         image->Create(this, d);
@@ -198,8 +225,7 @@ namespace EnigmaRHI
             .pPoolSizes = sizes,
         };
 
-        if (vkCreateDescriptorPool(logicalDevice, &info, nullptr, &descriptorPool) != VK_SUCCESS)
-            LOG_FATAL(ELogCategory::VULKAN, "Failed to create descriptor pool !");
+        VK_CHECK(vkCreateDescriptorPool(logicalDevice, &info, nullptr, &descriptorPool), "Failed to create descriptor pool");
     }
 
     IBindingLayout* VulkanDevice::CreateBindingLayout(const BindingLayoutDesc& desc)
@@ -235,6 +261,6 @@ namespace EnigmaRHI
 
     void VulkanDevice::WaitIdle()
     {
-        vkDeviceWaitIdle(logicalDevice);
+        VK_CHECK(vkDeviceWaitIdle(logicalDevice), "vkDeviceWaitIdle failed");
     }
 }

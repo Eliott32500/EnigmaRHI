@@ -2,11 +2,18 @@
 #include <cstring>
 #include <string>
 #include "RHILog.h"
+#include "VulkanCheck.h"
 
 void EnigmaRHI::VulkanInstance::Create(InstanceCreateInfo instanceInfo)
 {
-	if (enableValidationLayers && !CheckValidationLayerSupport()) {
-		LOG_FATAL(ELogCategory::VULKAN, "Validation layers requested, but not available!");
+	if (instance != VK_NULL_HANDLE)
+		Destroy();
+
+	//Without the Vulkan SDK the validation layer is missing so disabled
+	if (enableValidationLayers && !CheckValidationLayerSupport())
+	{
+		LOG_WARNING(ELogCategory::VULKAN, "VK_LAYER_KHRONOS_validation is not installed : validation layers disabled");
+		enableValidationLayers = false;
 	}
 
 	CheckSupportedVersion();
@@ -49,8 +56,7 @@ void EnigmaRHI::VulkanInstance::Create(InstanceCreateInfo instanceInfo)
 		createInfo.pNext = nullptr;
 	}
 
-	if (vkCreateInstance(&createInfo, nullptr, &instance) != VK_SUCCESS)
-		LOG_FATAL(ELogCategory::VULKAN, "Failed to create instance!");
+	VK_CHECK(vkCreateInstance(&createInfo, nullptr, &instance), "Failed to create instance");
 
 	volkLoadInstance(instance);
 
@@ -59,10 +65,13 @@ void EnigmaRHI::VulkanInstance::Create(InstanceCreateInfo instanceInfo)
 
 void EnigmaRHI::VulkanInstance::Destroy()
 {
-	if (enableValidationLayers)
-		DestroyDebugUtilsMessengerEXT(instance, debugMessenger, nullptr);
+	if (instance == VK_NULL_HANDLE)
+		return;
+
+	DestroyDebugMessenger();
 
 	vkDestroyInstance(instance, nullptr);
+	instance = VK_NULL_HANDLE;
 }
 
 void EnigmaRHI::VulkanInstance::CheckSupportedVersion()
@@ -125,14 +134,16 @@ void EnigmaRHI::VulkanInstance::CreateDebugMessenger()
 	VkDebugUtilsMessengerCreateInfoEXT createInfo;
 	PopulateDebugMessengerCreateInfo(createInfo);
 
-	if (CreateDebugUtilsMessengerEXT(instance, &createInfo, nullptr, &debugMessenger) != VK_SUCCESS)
-		LOG_FATAL(ELogCategory::VULKAN, "Failed to set up debug messenger!");
+	VK_CHECK(CreateDebugUtilsMessengerEXT(instance, &createInfo, nullptr, &debugMessenger), "Failed to set up debug messenger");
 }
 
 void EnigmaRHI::VulkanInstance::DestroyDebugMessenger()
 {
-	if (enableValidationLayers)
-		DestroyDebugUtilsMessengerEXT(instance, debugMessenger, nullptr);
+	if (debugMessenger == VK_NULL_HANDLE)
+		return;
+
+	DestroyDebugUtilsMessengerEXT(instance, debugMessenger, nullptr);
+	debugMessenger = VK_NULL_HANDLE;
 }
 
 VkResult EnigmaRHI::VulkanInstance::CreateDebugUtilsMessengerEXT(VkInstance instance, const VkDebugUtilsMessengerCreateInfoEXT* pCreateInfo, const VkAllocationCallbacks* pAllocator, VkDebugUtilsMessengerEXT* pDebugMessenger)

@@ -17,7 +17,7 @@ VkCompareOp EnigmaRHI::Utilities::ToVulkanCompareOp(ECompareOp compareOp)
 	case E::ALWAYS:					return VK_COMPARE_OP_ALWAYS;
 	};
 
-	LOG_ERROR(ELogCategory::VULKAN, "Unsupported vulkan compare operation !");
+	LOG_FATAL(ELogCategory::VULKAN, "Unsupported vulkan compare operation !");
 	return VK_COMPARE_OP_ALWAYS;
 }
 
@@ -30,7 +30,7 @@ VkStencilFaceFlagBits EnigmaRHI::Utilities::ToVulkanStencilFace(EStencilFace fac
 	case EStencilFace::FRONT_AND_BACK:		return VK_STENCIL_FACE_FRONT_AND_BACK;
 	}
 
-	LOG_ERROR(ELogCategory::VULKAN, "Unsupported vulkan stencil face !");
+	LOG_FATAL(ELogCategory::VULKAN, "Unsupported vulkan stencil face !");
 	return VK_STENCIL_FACE_FRONT_AND_BACK;
 }
 
@@ -50,6 +50,6 @@ VkStencilOp EnigmaRHI::Utilities::ToVulkanStencilOp(EStencilOp stencilOp)
 	case E::DECREMENT_AND_WRAP:		return VK_STENCIL_OP_DECREMENT_AND_WRAP;
 	}
 
-	LOG_ERROR(ELogCategory::VULKAN, "Unsupported vulkan stencil operation !");
+	LOG_FATAL(ELogCategory::VULKAN, "Unsupported vulkan stencil operation !");
 	return VK_STENCIL_OP_KEEP;
 }

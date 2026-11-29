@@ -18,6 +18,6 @@ namespace EnigmaRHI
 
 	private:
 
-		VkSurfaceKHR surface;
+		VkSurfaceKHR surface = VK_NULL_HANDLE;
 	};
 }

@@ -1,10 +1,17 @@
 #include <cstring>
 #include "VulkanBuffer.h"
 #include "RHILog.h"
+#include "VulkanCheck.h"
 #include "VulkanBufferTypes.h"
 
 void EnigmaRHI::VulkanBuffer::Create(IDevice* device, const BufferDesc& d)
 {
+    if (buffer != VK_NULL_HANDLE)
+        Destroy(device);
+
+    if (d.size == 0)
+        LOG_FATAL(ELogCategory::VULKAN, "Buffer::Create : size must be > 0");
+
     VulkanDevice& dev = device->API_Vulkan();
     VkDevice vk = dev.GetHandle();
     desc = d;
@@ -17,8 +24,7 @@ void EnigmaRHI::VulkanBuffer::Create(IDevice* device, const BufferDesc& d)
         .sharingMode = VK_SHARING_MODE_EXCLUSIVE,
     };
 
-    if (vkCreateBuffer(vk, &info, nullptr, &buffer) != VK_SUCCESS)
-        LOG_FATAL(ELogCategory::VULKAN, "Failed to create buffer !");
+    VK_CHECK(vkCreateBuffer(vk, &info, nullptr, &buffer), "Failed to create buffer");
 
     VkMemoryRequirements req;
     vkGetBufferMemoryRequirements(vk, buffer, &req);
@@ -30,13 +36,12 @@ void EnigmaRHI::VulkanBuffer::Create(IDevice* device, const BufferDesc& d)
         .memoryTypeIndex = dev.GetPhysicalDevice().FindMemoryType(req.memoryTypeBits, Utilities::ToVkMemory(d.access)),
     };
 
-    if (vkAllocateMemory(vk, &alloc, nullptr, &memory) != VK_SUCCESS)
-        LOG_FATAL(ELogCategory::VULKAN, "Failed to allocate buffer memory !");
+    VK_CHECK(vkAllocateMemory(vk, &alloc, nullptr, &memory), "Failed to allocate buffer memory");
 
-    vkBindBufferMemory(vk, buffer, memory, 0);
+    VK_CHECK(vkBindBufferMemory(vk, buffer, memory, 0), "Failed to bind buffer memory");
 
     if (d.persistentMap && d.access != EMemoryAccess::GPU_ONLY)
-        vkMapMemory(vk, memory, 0, VK_WHOLE_SIZE, 0, &mapped);
+        VK_CHECK(vkMapMemory(vk, memory, 0, VK_WHOLE_SIZE, 0, &mapped), "Failed to map buffer memory");
 }
 
 void EnigmaRHI::VulkanBuffer::Destroy(IDevice* device)
@@ -63,7 +68,7 @@ void* EnigmaRHI::VulkanBuffer::Map(IDevice* device)
         LOG_FATAL(ELogCategory::VULKAN, "Cannot map a GPU_ONLY buffer !");
 
     if (!mapped)
-        vkMapMemory(device->API_Vulkan().GetHandle(), memory, 0, VK_WHOLE_SIZE, 0, &mapped);
+        VK_CHECK(vkMapMemory(device->API_Vulkan().GetHandle(), memory, 0, VK_WHOLE_SIZE, 0, &mapped), "Failed to map buffer memory");
     return mapped;
 }
 
@@ -78,6 +83,9 @@ void EnigmaRHI::VulkanBuffer::Unmap(IDevice* device)
 
 void EnigmaRHI::VulkanBuffer::Write(IDevice* device, const void* data, size_t size, size_t offset)
 {
+    if (!data)
+        LOG_FATAL(ELogCategory::VULKAN, "Buffer::Write : data is null");
+
     if (offset + size > desc.size)
         LOG_FATAL(ELogCategory::VULKAN, "Buffer write out of range !");
 

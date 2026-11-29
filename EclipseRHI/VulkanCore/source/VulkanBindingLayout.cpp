@@ -3,9 +3,13 @@
 #include "VulkanShaderTypes.h"
 #include "VulkanDescriptorTypes.h"
 #include "RHILog.h"
+#include "VulkanCheck.h"
 
 void EnigmaRHI::VulkanBindingLayout::Create(IDevice* device, const BindingLayoutDesc& desc)
 {
+	if (layout != VK_NULL_HANDLE)
+		Destroy(device);
+
 	std::vector<VkDescriptorSetLayoutBinding> bindings;
 
 	for (const auto& item : desc.items)
@@ -27,8 +31,7 @@ void EnigmaRHI::VulkanBindingLayout::Create(IDevice* device, const BindingLayout
 		.pBindings = bindings.data(),
 	};
 
-	if (vkCreateDescriptorSetLayout(device->API_Vulkan().GetHandle(), &info, nullptr, &layout) != VK_SUCCESS)
-		LOG_ERROR(ELogCategory::VULKAN, "Failed to create descriptor set layout !");
+	VK_CHECK(vkCreateDescriptorSetLayout(device->API_Vulkan().GetHandle(), &info, nullptr, &layout), "Failed to create descriptor set layout");
 }
 
 void EnigmaRHI::VulkanBindingLayout::Destroy(IDevice* device)

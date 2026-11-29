@@ -42,7 +42,7 @@ VkFormat EnigmaRHI::Utilities::ToVulkanFormat(EImageFormat format)
     case E::D32_SFLOAT_S8_UINT:     return VK_FORMAT_D32_SFLOAT_S8_UINT;
     }
 
-    LOG_ERROR(ELogCategory::VULKAN, "Unsupported vulkan format !");
+    LOG_FATAL(ELogCategory::VULKAN, "Unsupported vulkan format !");
     return VK_FORMAT_UNDEFINED;
 }
 
@@ -55,7 +55,7 @@ VkImageType EnigmaRHI::Utilities::ToVulkanImageType(EImageType type)
         case EImageType::TYPE_3D:       return VK_IMAGE_TYPE_3D;
     }
 
-    LOG_ERROR(ELogCategory::VULKAN, "Unsupported vulkan image type !");
+    LOG_FATAL(ELogCategory::VULKAN, "Unsupported vulkan image type !");
     return VK_IMAGE_TYPE_2D;
 }
 
@@ -74,7 +74,7 @@ VkImageViewType EnigmaRHI::Utilities::ToVulkanImageViewType(EImageViewType viewT
     case E::VIEW_CUBE_ARRAY:        return VK_IMAGE_VIEW_TYPE_CUBE_ARRAY;
     }
 
-    LOG_ERROR(ELogCategory::VULKAN, "Unsupported vulkan image view type !");
+    LOG_FATAL(ELogCategory::VULKAN, "Unsupported vulkan image view type !");
     return VK_IMAGE_VIEW_TYPE_2D;
 }
 
@@ -101,7 +101,7 @@ VkSamplerAddressMode EnigmaRHI::Utilities::ToVulkanWrapMode(EWrappingMode mode)
     case E::MIRROR_CLAMP_TO_EDGE:       return VK_SAMPLER_ADDRESS_MODE_MIRROR_CLAMP_TO_EDGE;
     }
 
-    LOG_ERROR(ELogCategory::VULKAN, "Unsupported vulkan wrap mode !");
+    LOG_FATAL(ELogCategory::VULKAN, "Unsupported vulkan wrap mode !");
     return VK_SAMPLER_ADDRESS_MODE_REPEAT;
 }
 
@@ -135,7 +135,7 @@ VkBorderColor EnigmaRHI::Utilities::ToVulkanBorderColor(EBorderColor borderColor
     case E::TRANSPARENT_FLOAT_BLACK:     return VK_BORDER_COLOR_FLOAT_TRANSPARENT_BLACK;
     }
 
-    LOG_ERROR(ELogCategory::VULKAN, "Unsupported vulkan border color !");
+    LOG_FATAL(ELogCategory::VULKAN, "Unsupported vulkan border color !");
     return VK_BORDER_COLOR_INT_OPAQUE_BLACK;
 }
 
@@ -180,7 +180,7 @@ EnigmaRHI::EImageFormat EnigmaRHI::Utilities::FormatFromVulkan(VkFormat format)
 
     }
 
-    LOG_ERROR(ELogCategory::VULKAN, "Unsupported vulkan format input !");
+    LOG_FATAL(ELogCategory::VULKAN, "Unsupported vulkan format input !");
     return EImageFormat::UNDEFINED;
 }
 
@@ -258,7 +258,7 @@ VkAttachmentLoadOp EnigmaRHI::Utilities::ToVulkanLoadOp(ELoadOp loadOp)
     case ELoadOp::DONT_CARE:    return VK_ATTACHMENT_LOAD_OP_DONT_CARE;
     }
 
-    LOG_ERROR(ELogCategory::VULKAN, "Unsupported vulkan load operation !");
+    LOG_FATAL(ELogCategory::VULKAN, "Unsupported vulkan load operation !");
     return VK_ATTACHMENT_LOAD_OP_DONT_CARE;
 }
 
@@ -285,7 +285,7 @@ VkImageLayout EnigmaRHI::Utilities::ToVulkanImageLayout(EImageLayout imageLayout
     case E::DEPTH_ATTACHMENT_OPTIMAL:               return VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL;
     }
 
-    LOG_ERROR(ELogCategory::VULKAN, "Unsupported vulkan image layout !");
+    LOG_FATAL(ELogCategory::VULKAN, "Unsupported vulkan image layout !");
     return VK_IMAGE_LAYOUT_UNDEFINED;
 }
 

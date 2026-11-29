@@ -13,6 +13,7 @@
 #include "VulkanImageTypes.h"
 #include "RHIConfig.h"
 #include "RHILog.h"
+#include "VulkanCheck.h"
 
 namespace
 {
@@ -20,8 +21,7 @@ namespace
 	{
 		VkSemaphoreCreateInfo info{ .sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO };
 		VkSemaphore semaphore = VK_NULL_HANDLE;
-		if (vkCreateSemaphore(device, &info, nullptr, &semaphore) != VK_SUCCESS)
-			LOG_ERROR(ELogCategory::VULKAN, "Failed to create semaphore !");
+		VK_CHECK(vkCreateSemaphore(device, &info, nullptr, &semaphore), "Failed to create semaphore");
 
 		return semaphore;
 	}
@@ -32,11 +32,17 @@ void EnigmaRHI::VulkanSwapChain::DestroyResources(IDevice* device)
 	VkDevice vkDevice = device->API_Vulkan().GetHandle();
 
 	for (VkSemaphore s : renderFinishedSemaphores)
-		vkDestroySemaphore(vkDevice, s, nullptr);
+	{
+		if (s != VK_NULL_HANDLE)
+			vkDestroySemaphore(vkDevice, s, nullptr);
+	}
 	renderFinishedSemaphores.clear();
 
 	for (auto* image : swapChainImages)
 	{
+		if (!image)
+			continue;
+
 		image->Destroy(&device->API_Vulkan());
 		delete image;
 	}
@@ -55,6 +61,9 @@ VkSurfaceFormatKHR EnigmaRHI::VulkanSwapChain::ChooseSwapSurfaceFormat(const std
 				return format;
 		}
 	}
+
+	if (availableFormats.empty())
+		LOG_FATAL(ELogCategory::VULKAN, "The surface does not expose any swap chain format");
 
 	LOG_WARNING(ELogCategory::VULKAN, "No sRGB swap chain format available, falling back to the first supported format (output will not be gamma corrected)");
 	return availableFormats[0];
@@ -94,12 +103,18 @@ uint32_t EnigmaRHI::VulkanSwapChain::ChooseSwapMinImageCount(const VkSurfaceCapa
 
 void EnigmaRHI::VulkanSwapChain::Create(IDevice* device, ISurface* surface, Extent2D windowExtent)
 {
+	if (swapChain != VK_NULL_HANDLE)
+		Destroy(device);
+
 	SwapChainSupportDetails swapChainSupport = VulkanPhysicalDevice::QuerySwapChainSupport(device->API_Vulkan().GetPhysicalDevice().Handle(), surface->API_Vulkan().GetHandle());
 
 	swapChainSurfaceFormat = ChooseSwapSurfaceFormat(swapChainSupport.formats);
 	VkPresentModeKHR presentMode = ChooseSwapPresentMode(swapChainSupport.presentModes);
 	swapChainExtent = ChooseSwapExtent(swapChainSupport.capabilities, windowExtent);
 	uint32_t imageCount = ChooseSwapMinImageCount(swapChainSupport.capabilities);
+
+	if (swapChainExtent.width == 0 || swapChainExtent.height == 0)
+		LOG_FATAL(ELogCategory::VULKAN, "SwapChain::Create called with a 0x0 extent (window minimized ?)");
 
 	VkSwapchainCreateInfoKHR createInfo
 	{
@@ -136,11 +151,11 @@ void EnigmaRHI::VulkanSwapChain::Create(IDevice* device, ISurface* surface, Exte
 	createInfo.clipped = VK_TRUE;
 	createInfo.oldSwapchain = nullptr;
 
-	if (vkCreateSwapchainKHR(device->API_Vulkan().GetHandle(), &createInfo, nullptr, &swapChain) != VK_SUCCESS)
-		LOG_ERROR(ELogCategory::VULKAN, "Failed to create swap chain !");
+	VK_CHECK(vkCreateSwapchainKHR(device->API_Vulkan().GetHandle(), &createInfo, nullptr, &swapChain),
+		"Failed to create swap chain");
 
-	CreateVulkanImages(&device->API_Vulkan(), imageCount);
-	CreateSyncObjects(device, imageCount);
+	const uint32_t actualImageCount = CreateVulkanImages(&device->API_Vulkan(), imageCount);
+	CreateSyncObjects(device, actualImageCount);
 }
 
 void EnigmaRHI::VulkanSwapChain::Destroy(IDevice* device)
@@ -151,12 +166,17 @@ void EnigmaRHI::VulkanSwapChain::Destroy(IDevice* device)
 
 	for (VkSemaphore s : imageAvailableSemaphores)
 	{
-		vkDestroySemaphore(vkDevice, s, nullptr);
+		if (s != VK_NULL_HANDLE)
+			vkDestroySemaphore(vkDevice, s, nullptr);
 	}
 
 	imageAvailableSemaphores.clear();
 
-	vkDestroySwapchainKHR(vkDevice, swapChain, nullptr);
+	if (swapChain != VK_NULL_HANDLE)
+	{
+		vkDestroySwapchainKHR(vkDevice, swapChain, nullptr);
+		swapChain = VK_NULL_HANDLE;
+	}
 }
 
 void EnigmaRHI::VulkanSwapChain::Resize(IDevice* device, ISurface* surface, Extent2D newExtent)
@@ -164,20 +184,30 @@ void EnigmaRHI::VulkanSwapChain::Resize(IDevice* device, ISurface* surface, Exte
 	device->WaitIdle();
 
 	DestroyResources(device);
-	vkDestroySwapchainKHR(device->API_Vulkan().GetHandle(), swapChain, nullptr);
+
+	if (swapChain != VK_NULL_HANDLE)
+	{
+		vkDestroySwapchainKHR(device->API_Vulkan().GetHandle(), swapChain, nullptr);
+		swapChain = VK_NULL_HANDLE;
+	}
 
 	Create(device, surface, newExtent);
 }
 
-void EnigmaRHI::VulkanSwapChain::CreateVulkanImages(VulkanDevice* device, uint32_t imageCount)
+uint32_t EnigmaRHI::VulkanSwapChain::CreateVulkanImages(VulkanDevice* device, uint32_t requestedImageCount)
 {
 	assert(swapChainImages.empty());
 
 	VkDevice vkDevice = device->API_Vulkan().GetHandle();
 
-	vkGetSwapchainImagesKHR(vkDevice, swapChain, &imageCount, nullptr);
+	uint32_t imageCount = 0;
+	VK_CHECK(vkGetSwapchainImagesKHR(vkDevice, swapChain, &imageCount, nullptr), "Failed to query swap chain images");
+
+	if (imageCount < requestedImageCount)
+		LOG_WARNING(ELogCategory::VULKAN, std::format("Swap chain has {} images (requested {})", imageCount, requestedImageCount));
+
 	std::vector<VkImage> images(imageCount);
-	vkGetSwapchainImagesKHR(vkDevice, swapChain, &imageCount, images.data());
+	VK_CHECK(vkGetSwapchainImagesKHR(vkDevice, swapChain, &imageCount, images.data()), "Failed to get swap chain images");
 
 	swapChainImages.resize(imageCount);
 
@@ -186,6 +216,8 @@ void EnigmaRHI::VulkanSwapChain::CreateVulkanImages(VulkanDevice* device, uint32
 		swapChainImages[i] = new VulkanImage();
 		swapChainImages[i]->API_Vulkan().CreateFromExisting(device, images[i], swapChainSurfaceFormat.format, VK_IMAGE_ASPECT_COLOR_BIT);
 	}
+
+	return imageCount;
 }
 
 EnigmaRHI::EAcquireResult EnigmaRHI::VulkanSwapChain::Acquire(IDevice* device, uint32_t frame)
@@ -203,7 +235,7 @@ EnigmaRHI::EAcquireResult EnigmaRHI::VulkanSwapChain::Acquire(IDevice* device, u
 	case VK_ERROR_OUT_OF_DATE_KHR:
 		return EAcquireResult::OUT_OF_DATE;
 	default:
-		LOG_FATAL(ELogCategory::VULKAN, std::format("Failed to acquire swap chain image ! (VkResult {})", static_cast<int>(result)));
+		LOG_FATAL(ELogCategory::VULKAN, std::format("Failed to acquire swap chain image [{}]", Utilities::VkResultToString(result)));
 	}
 }
 
@@ -220,7 +252,7 @@ EnigmaRHI::EPresentResult EnigmaRHI::VulkanSwapChain::Present(IDevice* device, I
 	case VK_ERROR_OUT_OF_DATE_KHR:
 		return EPresentResult::OUT_OF_DATE;
 	default:
-		LOG_FATAL(ELogCategory::VULKAN, std::format("Failed to present swap chain image ! (VkResult {})", static_cast<int>(result)));
+		LOG_FATAL(ELogCategory::VULKAN, std::format("Failed to present swap chain image [{}]", Utilities::VkResultToString(result)));
 	}
 }
 
@@ -237,7 +269,7 @@ void EnigmaRHI::VulkanSwapChain::CreateSyncObjects(IDevice* device, uint32_t ima
 		}
 	}
 
-	renderFinishedSemaphores.resize(imageCount);
+	renderFinishedSemaphores.assign(imageCount, VK_NULL_HANDLE);
 	for (auto& s : renderFinishedSemaphores)
 	{
 		s = CreateBinarySemaphore(vkDevice);

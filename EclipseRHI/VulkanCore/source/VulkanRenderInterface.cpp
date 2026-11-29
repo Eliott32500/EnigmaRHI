@@ -1,9 +1,10 @@
 #include "VulkanRenderInterface.h"
+#include "RHILog.h"
 
 EnigmaRHI::VulkanRenderInterface::VulkanRenderInterface()
 {
     if (volkInitialize() != VK_SUCCESS)
-        throw std::runtime_error("ERROR : Failed to initialize Vulkan");
+        LOG_FATAL(ELogCategory::VULKAN, "Failed to initialize Vulkan (volk could not load the Vulkan loader : is a Vulkan driver installed ?)");
 }
 
 EnigmaRHI::VulkanRenderInterface::~VulkanRenderInterface()

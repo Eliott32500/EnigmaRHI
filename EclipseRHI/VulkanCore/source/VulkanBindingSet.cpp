@@ -4,9 +4,28 @@
 #include "VulkanBuffer.h"
 #include "VulkanImage.h"
 #include "RHILog.h"
+#include "VulkanCheck.h"
 
 void EnigmaRHI::VulkanBindingSet::Create(IDevice* device, IBindingLayout* layout, const BindingSetDesc& desc)
 {
+	if (set != VK_NULL_HANDLE)
+		Destroy(device);
+
+	if (!layout)
+		LOG_FATAL(ELogCategory::VULKAN, "BindingSet::Create : binding layout is null");
+
+	//Validate every item before allocating the descriptor set
+	for (const BindingSetItem& item : desc.items)
+	{
+		if (item.type == EBindingType::COMBINED_IMAGE_SAMPLER)
+		{
+			if (!item.image)
+				LOG_FATAL(ELogCategory::VULKAN, std::format("BindingSet::Create : slot {} is a COMBINED_IMAGE_SAMPLER but image is null", item.slot));
+		}
+		else if (!item.buffer)
+			LOG_FATAL(ELogCategory::VULKAN, std::format("BindingSet::Create : slot {} is a buffer binding but buffer is null", item.slot));
+	}
+
 	VulkanDevice& dev = device->API_Vulkan();
 	VkDescriptorSetLayout vkLayout = layout->API_Vulkan().GetHandle();
 
@@ -18,8 +37,7 @@ void EnigmaRHI::VulkanBindingSet::Create(IDevice* device, IBindingLayout* layout
 		.pSetLayouts = &vkLayout,
 	};
 
-	if (vkAllocateDescriptorSets(dev.GetHandle(), &alloc, &set) != VK_SUCCESS)
-		LOG_ERROR(ELogCategory::VULKAN, "Failed to allocate descriptor set !");
+	VK_CHECK(vkAllocateDescriptorSets(dev.GetHandle(), &alloc, &set), "Failed to allocate descriptor set");
 
 	std::vector<VkDescriptorBufferInfo> bufferInfos(desc.items.size());
 	std::vector<VkDescriptorImageInfo>  imageInfos(desc.items.size());

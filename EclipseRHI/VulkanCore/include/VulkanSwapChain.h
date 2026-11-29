@@ -28,7 +28,7 @@ namespace EnigmaRHI
 	private:
 
 		void CreateSyncObjects(IDevice* device, uint32_t imageCount);
-		void CreateVulkanImages(VulkanDevice* device, uint32_t imageCount);
+		uint32_t CreateVulkanImages(VulkanDevice* device, uint32_t requestedImageCount);
 		void DestroyResources(IDevice* device);
 
 		VkSurfaceFormatKHR ChooseSwapSurfaceFormat(const std::vector<VkSurfaceFormatKHR>& availableFormats);
@@ -36,11 +36,11 @@ namespace EnigmaRHI
 		Extent2D ChooseSwapExtent(const VkSurfaceCapabilitiesKHR& capabilities, Extent2D windowExtent);
 		uint32_t ChooseSwapMinImageCount(const VkSurfaceCapabilitiesKHR& surfaceCapabilities);
 
-		VkSwapchainKHR swapChain;
+		VkSwapchainKHR swapChain = VK_NULL_HANDLE;
 
-		VkSurfaceFormatKHR swapChainSurfaceFormat;
+		VkSurfaceFormatKHR swapChainSurfaceFormat{};
 
-		EImageFormat swapChainImageFormat;
+		EImageFormat swapChainImageFormat{};
 
 		std::vector<VkSemaphore> imageAvailableSemaphores;
 		std::vector<VkSemaphore> renderFinishedSemaphores;

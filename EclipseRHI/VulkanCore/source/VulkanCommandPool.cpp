@@ -1,9 +1,13 @@
 #include "VulkanCommandPool.h"
 #include "RHIConfig.h"
 #include "RHILog.h"
+#include "VulkanCheck.h"
 
 void EnigmaRHI::VulkanCommandPool::Create(IDevice* device)
 {
+	if (commandPool != VK_NULL_HANDLE)
+		Destroy(device);
+
 	VulkanDevice* vulkanDevice = &device->API_Vulkan();
 
 	CreateCommandPool(vulkanDevice);
@@ -23,14 +27,12 @@ void EnigmaRHI::VulkanCommandPool::CreateCommandPool(VulkanDevice* device)
 		.queueFamilyIndex = device->GetGraphicsQueue().FamilyIndex(),
 	};
 	
-	if (vkCreateCommandPool(device->GetHandle(), &poolInfo, nullptr, &commandPool) != VK_SUCCESS)
-		LOG_FATAL(ELogCategory::VULKAN, "Failed to create command pool !");
+	VK_CHECK(vkCreateCommandPool(device->GetHandle(), &poolInfo, nullptr, &commandPool), "Failed to create command pool");
 }
 
 void EnigmaRHI::VulkanCommandPool::Reset(IDevice* device)
 {
-	if (vkResetCommandPool(device->API_Vulkan().GetHandle(), commandPool, 0) != VK_SUCCESS)
-		LOG_FATAL(ELogCategory::VULKAN, "Failed to reset command pool !");
+	VK_CHECK(vkResetCommandPool(device->API_Vulkan().GetHandle(), commandPool, 0), "Failed to reset command pool");
 }
 
 VkCommandBuffer EnigmaRHI::VulkanCommandPool::BeginSingleTimeCommands(VulkanDevice* device, VkCommandBuffer commandBuffer)
@@ -43,8 +45,7 @@ VkCommandBuffer EnigmaRHI::VulkanCommandPool::BeginSingleTimeCommands(VulkanDevi
 		.commandBufferCount = 1,
 	};
 	
-	if(vkAllocateCommandBuffers(device->GetHandle(), &allocInfo, &commandBuffer) != VK_SUCCESS)
-		LOG_FATAL(ELogCategory::VULKAN, "Failed to allocate command buffer !");
+	VK_CHECK(vkAllocateCommandBuffers(device->GetHandle(), &allocInfo, &commandBuffer), "Failed to allocate single-time command buffer");
 	
 	VkCommandBufferBeginInfo beginInfo
 	{
@@ -52,7 +53,7 @@ VkCommandBuffer EnigmaRHI::VulkanCommandPool::BeginSingleTimeCommands(VulkanDevi
 		.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT,
 	};
 	
-	vkBeginCommandBuffer(commandBuffer, &beginInfo);
+	VK_CHECK(vkBeginCommandBuffer(commandBuffer, &beginInfo), "Failed to begin single-time command buffer");
 	
 	return commandBuffer;
 }
@@ -69,7 +70,7 @@ void EnigmaRHI::VulkanCommandPool::AllocateCommandBuffers(VulkanDevice* device, 
 
 void EnigmaRHI::VulkanCommandPool::EndSingleTimeCommands(VulkanDevice* device, VkCommandBuffer commandBuffer)
 {
-	vkEndCommandBuffer(commandBuffer);
+	VK_CHECK(vkEndCommandBuffer(commandBuffer), "Failed to end single-time command buffer");
 	
 	VkSubmitInfo submitInfo
 	{
@@ -78,8 +79,8 @@ void EnigmaRHI::VulkanCommandPool::EndSingleTimeCommands(VulkanDevice* device, V
 		.pCommandBuffers = &commandBuffer,
 	};
 	
-	vkQueueSubmit(device->GetGraphicsQueue().GetHandle(), 1, &submitInfo, VK_NULL_HANDLE);
-	vkQueueWaitIdle(device->GetGraphicsQueue().GetHandle());
+	VK_CHECK(vkQueueSubmit(device->GetGraphicsQueue().GetHandle(), 1, &submitInfo, VK_NULL_HANDLE), "Failed to submit single-time command buffer");
+	VK_CHECK(vkQueueWaitIdle(device->GetGraphicsQueue().GetHandle()), "Failed to wait for single-time command buffer");
 	
 	vkFreeCommandBuffers(device->GetHandle(), commandPool, 1, &commandBuffer);
 }

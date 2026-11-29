@@ -10,6 +10,6 @@ VkDescriptorType EnigmaRHI::Utilities::ToVkDescriptorType(EBindingType type)
 	case EBindingType::STORAGE_BUFFER:			return VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
 	}
 
-	LOG_ERROR(ELogCategory::VULKAN, "Unsupported vulkan descriptor type !");
+	LOG_FATAL(ELogCategory::VULKAN, "Unsupported vulkan descriptor type !");
 	return VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
 }
