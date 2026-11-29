@@ -55,6 +55,7 @@ namespace EnigmaRHI::Utilities
 
             .maxMemoryAllocationCount = l.maxMemoryAllocationCount,
             .maxColorAttachments = l.maxColorAttachments,
+            .maxTessellationPatchSize = l.maxTessellationPatchSize,
 
             .lineWidthLimits = {l.lineWidthRange[0], l.lineWidthRange[1]},
         };

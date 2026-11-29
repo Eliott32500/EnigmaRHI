@@ -10,5 +10,7 @@ namespace EnigmaRHI
 		IShaderModule* fragShader = nullptr;
 		IShaderModule* geomShader = nullptr;
 		IShaderModule* computeShader = nullptr;
+		IShaderModule* tessControlShader = nullptr;
+		IShaderModule* tessEvalShader = nullptr;
 	};
 }

@@ -93,12 +93,41 @@ void EnigmaRHI::VulkanGraphicsPipeline::Create(const GraphicsPipelineDesc& gp, c
 		.pDynamicStates = dynamicStates.data(),
 	};
 
+	const bool hasTessellation = shader.tessControlShader && shader.tessEvalShader;
+
+	if ((shader.tessControlShader == nullptr) != (shader.tessEvalShader == nullptr))
+		LOG_FATAL(ELogCategory::VULKAN, "GraphicsPipeline::Create : tessControlShader and tessEvalShader must be provided together");
+
+	if (hasTessellation && !features.tessellationShader)
+		LOG_FATAL(ELogCategory::VULKAN, "GraphicsPipeline::Create : tessellation shaders provided but tessellationShader is not supported by this device");
+
+	if (hasTessellation != (gp.topologyMode == ETopologyMode::PATCH_LIST))
+		LOG_FATAL(ELogCategory::VULKAN, "GraphicsPipeline::Create : ETopologyMode::PATCH_LIST must be used with (and only with) tessellation shaders");
+
+	if (hasTessellation && (gp.patchControlPoints == 0 || gp.patchControlPoints > limits.maxTessellationPatchSize))
+		LOG_FATAL(ELogCategory::VULKAN, std::format("GraphicsPipeline::Create : patchControlPoints {} is out of range [1, {}]", gp.patchControlPoints, limits.maxTessellationPatchSize));
+
+	VkPipelineTessellationStateCreateInfo tessellationState
+	{
+		.sType = VK_STRUCTURE_TYPE_PIPELINE_TESSELLATION_STATE_CREATE_INFO,
+		.patchControlPoints = gp.patchControlPoints,
+	};
+
+	const bool isStrip = gp.topologyMode == ETopologyMode::LINE_STRIP || gp.topologyMode == ETopologyMode::TRIANGLE_STRIP;
+	bool primitiveRestart = gp.primitiveRestartEnable;
+
+	if (primitiveRestart && !isStrip)
+	{
+		LOG_WARNING(ELogCategory::VULKAN, "primitiveRestartEnable is only supported with strip topologies : disabled");
+		primitiveRestart = false;
+	}
+
 	//Input Assembly
 	VkPipelineInputAssemblyStateCreateInfo inputAssembly
 	{
 		.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO,
 		.topology = Utilities::ToVulkanTopology(gp.topologyMode),
-		.primitiveRestartEnable = VK_FALSE,
+		.primitiveRestartEnable = primitiveRestart ? VK_TRUE : VK_FALSE,
 	};
 
 	//Viewport
@@ -199,6 +228,7 @@ void EnigmaRHI::VulkanGraphicsPipeline::Create(const GraphicsPipelineDesc& gp, c
 		.pStages = shaderStages.data(),
 		.pVertexInputState = &vertexInputInfo,
 		.pInputAssemblyState = &inputAssembly,
+		.pTessellationState = hasTessellation ? &tessellationState : nullptr,
 		.pViewportState = &viewportState,
 		.pRasterizationState = &rasterizer,
 		.pMultisampleState = &multisampling,
@@ -247,6 +277,25 @@ std::vector<VkPipelineShaderStageCreateInfo> EnigmaRHI::VulkanGraphicsPipeline::
 		shaderStages.push_back(vertShaderStageInfo);
 	}
 
+	if (shader.tessControlShader && shader.tessEvalShader)
+	{
+		shaderStages.push_back(VkPipelineShaderStageCreateInfo
+		{
+			.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+			.stage = VK_SHADER_STAGE_TESSELLATION_CONTROL_BIT,
+			.module = shader.tessControlShader->API_Vulkan().GetHandle(),
+			.pName = shader.tessControlShader->GetEntryName(),
+		});
+
+		shaderStages.push_back(VkPipelineShaderStageCreateInfo
+		{
+			.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+			.stage = VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT,
+			.module = shader.tessEvalShader->API_Vulkan().GetHandle(),
+			.pName = shader.tessEvalShader->GetEntryName(),
+		});
+	}
+
 	if (shader.fragShader)
 	{
 		VkPipelineShaderStageCreateInfo fragShaderStageInfo
@@ -261,10 +310,9 @@ std::vector<VkPipelineShaderStageCreateInfo> EnigmaRHI::VulkanGraphicsPipeline::
 	}
 
 	if (shader.geomShader && !IDevice::GetCapabilities().features.geometryShader)
-	{
-		LOG_ERROR(ELogCategory::VULKAN, "Shader::geomShader ignored : geometryShader is not supported by this device");
-	}
-	else if (shader.geomShader)
+		LOG_FATAL(ELogCategory::VULKAN, "Shader::geomShader provided but geometryShader is not supported by this device");
+
+	if (shader.geomShader)
 	{
 		VkPipelineShaderStageCreateInfo geomShaderStageInfo
 		{

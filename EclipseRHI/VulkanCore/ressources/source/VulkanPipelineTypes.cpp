@@ -44,6 +44,7 @@ VkPrimitiveTopology EnigmaRHI::Utilities::ToVulkanTopology(ETopologyMode mode)
 		case E::LINE_STRIP:			return VK_PRIMITIVE_TOPOLOGY_LINE_STRIP;
 		case E::TRIANGLE_LIST:		return VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
 		case E::TRIANGLE_STRIP:		return VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP;
+		case E::PATCH_LIST:			return VK_PRIMITIVE_TOPOLOGY_PATCH_LIST;
 		default:					LOG_FATAL(ELogCategory::VULKAN, "Unsupported vulkan topology !");
 	}
 }
@@ -63,6 +64,17 @@ VkBlendFactor EnigmaRHI::Utilities::ToVulkanBlendFactor(EBlendFactor factor)
 		case E::ONE:					return VK_BLEND_FACTOR_ONE;
 		case E::SRC_ALPHA:				return VK_BLEND_FACTOR_SRC_ALPHA;
 		case E::ONE_MINUS_SRC_ALPHA:	return VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+		case E::SRC_COLOR:					return VK_BLEND_FACTOR_SRC_COLOR;
+		case E::ONE_MINUS_SRC_COLOR:		return VK_BLEND_FACTOR_ONE_MINUS_SRC_COLOR;
+		case E::DST_COLOR:					return VK_BLEND_FACTOR_DST_COLOR;
+		case E::ONE_MINUS_DST_COLOR:		return VK_BLEND_FACTOR_ONE_MINUS_DST_COLOR;
+		case E::DST_ALPHA:					return VK_BLEND_FACTOR_DST_ALPHA;
+		case E::ONE_MINUS_DST_ALPHA:		return VK_BLEND_FACTOR_ONE_MINUS_DST_ALPHA;
+		case E::CONSTANT_COLOR:				return VK_BLEND_FACTOR_CONSTANT_COLOR;
+		case E::ONE_MINUS_CONSTANT_COLOR:	return VK_BLEND_FACTOR_ONE_MINUS_CONSTANT_COLOR;
+		case E::CONSTANT_ALPHA:				return VK_BLEND_FACTOR_CONSTANT_ALPHA;
+		case E::ONE_MINUS_CONSTANT_ALPHA:	return VK_BLEND_FACTOR_ONE_MINUS_CONSTANT_ALPHA;
+		case E::SRC_ALPHA_SATURATE:			return VK_BLEND_FACTOR_SRC_ALPHA_SATURATE;
 		default:						LOG_FATAL(ELogCategory::VULKAN, "Unsupported vulkan blend factor !");
 	}
 }

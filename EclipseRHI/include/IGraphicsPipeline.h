@@ -1,6 +1,7 @@
 #pragma once
 
 #include <iostream>
+#include <array>
 #include "IDevice.h"
 #include "PipelineStates.h"
 #include "IShader.h"
@@ -36,6 +37,12 @@ namespace EnigmaRHI
 
 		uint32_t viewportCount = 1;
 		uint32_t scissorCount = 1;
+
+		bool primitiveRestartEnable = false;
+
+		uint32_t patchControlPoints = 3;
+
+		std::array<float, 4> blendConstants{ 0.f, 0.f, 0.f, 0.f };
 	};
 
 	class IGraphicsPipeline : public IPipeline
