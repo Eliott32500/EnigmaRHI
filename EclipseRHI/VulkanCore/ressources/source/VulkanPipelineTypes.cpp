@@ -155,12 +155,13 @@ VkFormat EnigmaRHI::Utilities::ToVulkanVertexFormat(EVertexFormat format)
 	}
 }
 
-std::vector<VkDynamicState> EnigmaRHI::Utilities::ToVulkanDynamicStates(std::vector<EDynamicState> dynamicStates)
+std::vector<VkDynamicState> EnigmaRHI::Utilities::ToVulkanDynamicStates(const std::vector<EDynamicState>& dynamicStates)
 {
 	std::vector<VkDynamicState> dS;
+	dS.reserve(dynamicStates.size());
 
-	for (int i = 0; i < dynamicStates.size(); i++)
-		dS.push_back(ToVulkanDynamicState(dynamicStates[i]));
+	for (const EDynamicState state : dynamicStates)
+		dS.push_back(ToVulkanDynamicState(state));
 
 	return dS;
 }

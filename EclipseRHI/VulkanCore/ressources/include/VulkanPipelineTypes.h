@@ -25,7 +25,7 @@ namespace EnigmaRHI::Utilities
     VkBlendFactor ToVulkanBlendFactor(EBlendFactor factor);
     VkBlendOp ToVulkanBlendOp(EBlendOp operation);
     VkDynamicState ToVulkanDynamicState(EDynamicState dynamicState);
-    std::vector<VkDynamicState> ToVulkanDynamicStates(std::vector<EDynamicState> dynamicStates);
+    std::vector<VkDynamicState> ToVulkanDynamicStates(const std::vector<EDynamicState>& dynamicStates);
     VkColorComponentFlags ToVulkanColorComponent(EColorMask colorComponents);
 
     VkPipelineRasterizationStateCreateInfo ToVulkanRasterizationState(RasterizerPipelineState rasterization);
