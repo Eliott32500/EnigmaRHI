@@ -1,7 +1,6 @@
 #pragma once
 
-#include "VulkanDevice.h"
-#include "VulkanInstance.h"
+#include <vulkan/vulkan.h>
 #include "ISurface.h"
 
 namespace EnigmaRHI

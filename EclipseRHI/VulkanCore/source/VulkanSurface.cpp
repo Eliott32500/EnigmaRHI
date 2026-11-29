@@ -1,4 +1,5 @@
 #include "VulkanSurface.h"
+#include "VulkanInstance.h"
 #include "VulkanCheck.h"
 
 void EnigmaRHI::VulkanSurface::Create(IInstance* instance, WindowInfo windowInfo)

@@ -1,3 +1,5 @@
+#pragma once
+
 #include "Vertex.h"
 #include <array>
 #include "vulkan/vulkan.h"

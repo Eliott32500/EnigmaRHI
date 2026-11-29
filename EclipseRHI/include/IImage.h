@@ -1,16 +1,17 @@
 #pragma once
 
-#include <iostream>
+#include <cstdint>
+#include <stdexcept>
 
-#include "IDevice.h"
-#include "ICommandPool.h"
+#include "ImageTypes.h"
 #include "ImageSampler.h"
 #include "CommonTypes.h"
 
-
 namespace EnigmaRHI
 {
+	class IDevice;
 	class VulkanImage;
+	class VulkanCommandPool;
 
 	struct ImageDesc
 	{
