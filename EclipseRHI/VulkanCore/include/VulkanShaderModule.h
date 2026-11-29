@@ -11,7 +11,7 @@ namespace EnigmaRHI
 
 		VulkanShaderModule() = default;
 
-		void Create(IDevice* device, const std::string& filename, const char* entryName = "") override;
+		void Create(IDevice* device, const std::string& filename, const char* entryName = "main") override;
 		void Destroy(IDevice* device) override;
 
 		VkShaderModule GetHandle() const { return module; }
@@ -20,10 +20,9 @@ namespace EnigmaRHI
 
 	private:
 
-		std::vector<char> code;
-		std::vector<char> ReadShader(const std::string& filename);
+		std::vector<uint32_t> ReadShader(const std::string& filename);
+		void CreateShaderModule(VkDevice device, const std::vector<uint32_t>& code, const std::string& filename);
 
 		VkShaderModule module = VK_NULL_HANDLE;
-		VkShaderModule CreateShaderModule(VkDevice device);
 	};
 }
