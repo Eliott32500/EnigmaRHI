@@ -55,6 +55,7 @@ namespace EnigmaRHI
         bool sampleRateShading = false;  // sampleShadingEnable
         bool geometryShader = false;     // Shader::geomShader
         bool tessellationShader = false;
+        bool depthClamp = false;         // RasterizerPipelineState::depthClampEnable
         bool independentBlend = false;   // different ColorBlendAttachmentState per color attachment (MRT)
     };
 

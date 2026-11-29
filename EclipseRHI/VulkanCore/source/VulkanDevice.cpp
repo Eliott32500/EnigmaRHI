@@ -65,6 +65,7 @@ namespace EnigmaRHI
         required.geometryShader = supported.geometryShader == VK_TRUE;
         required.tessellationShader = supported.tessellationShader == VK_TRUE;
         required.independentBlend = supported.independentBlend == VK_TRUE;
+        required.depthClamp = supported.depthClamp == VK_TRUE;
 
         VkPhysicalDeviceFeatures enabledFeatures{};
         enabledFeatures.samplerAnisotropy = required.samplerAnisotropy ? VK_TRUE : VK_FALSE;
@@ -75,6 +76,7 @@ namespace EnigmaRHI
         enabledFeatures.geometryShader = required.geometryShader ? VK_TRUE : VK_FALSE;
         enabledFeatures.tessellationShader = required.tessellationShader ? VK_TRUE : VK_FALSE;
         enabledFeatures.independentBlend = required.independentBlend ? VK_TRUE : VK_FALSE;
+        enabledFeatures.depthClamp = required.depthClamp ? VK_TRUE : VK_FALSE;
 
         VkPhysicalDeviceVulkan13Features f13
         {

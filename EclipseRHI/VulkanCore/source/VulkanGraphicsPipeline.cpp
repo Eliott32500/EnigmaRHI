@@ -159,6 +159,9 @@ void EnigmaRHI::VulkanGraphicsPipeline::Create(const GraphicsPipelineDesc& gp, c
 
 	EnigmaRHI::Utilities::VulkanColorBlendState colorBlending = Utilities::ToVulkanColorBlendState(blendStates);
 
+	for (size_t i = 0; i < 4; i++)
+		colorBlending.info.blendConstants[i] = gp.blendConstants[i];
+
 	if (!features.independentBlend)
 	{
 		for (size_t i = 1; i < colorBlending.attachments.size(); i++)
@@ -189,6 +192,12 @@ void EnigmaRHI::VulkanGraphicsPipeline::Create(const GraphicsPipelineDesc& gp, c
 	{
 		LOG_WARNING(ELogCategory::VULKAN, "fillModeNonSolid is not supported : polygon mode forced to FILL");
 		rasterizer.polygonMode = VK_POLYGON_MODE_FILL;
+	}
+
+	if (rasterizer.depthClampEnable && !features.depthClamp)
+	{
+		LOG_WARNING(ELogCategory::VULKAN, "depthClamp is not supported : depth clamp disabled");
+		rasterizer.depthClampEnable = VK_FALSE;
 	}
 
 	if (rasterizer.lineWidth != 1.0f && !features.wideLines)

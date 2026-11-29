@@ -197,8 +197,8 @@ VkPipelineRasterizationStateCreateInfo EnigmaRHI::Utilities::ToVulkanRasterizati
 	
 	return VkPipelineRasterizationStateCreateInfo{
 		.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO,
-		.depthClampEnable = VK_FALSE,
-		.rasterizerDiscardEnable = VK_FALSE,
+		.depthClampEnable = rasterization.depthClampEnable ? VK_TRUE : VK_FALSE,
+		.rasterizerDiscardEnable = rasterization.rasterizerDiscardEnable ? VK_TRUE : VK_FALSE,
 
 		.polygonMode = ToVulkanPolygonMode(rasterization.polygonMode),
 		.cullMode = ToVulkanCullMode(rasterization.cullMode),
@@ -263,6 +263,20 @@ VkPipelineMultisampleStateCreateInfo EnigmaRHI::Utilities::ToVulkanMultisampleSt
 	};
 }
 
+static VkStencilOpState ToVulkanStencilOpState(const EnigmaRHI::StencilOpState& s)
+{
+	return VkStencilOpState
+	{
+		.failOp = EnigmaRHI::Utilities::ToVulkanStencilOp(s.failOp),
+		.passOp = EnigmaRHI::Utilities::ToVulkanStencilOp(s.passOp),
+		.depthFailOp = EnigmaRHI::Utilities::ToVulkanStencilOp(s.depthFailOp),
+		.compareOp = EnigmaRHI::Utilities::ToVulkanCompareOp(s.compareOp),
+		.compareMask = s.compareMask,
+		.writeMask = s.writeMask,
+		.reference = s.reference,
+	};
+}
+
 VkPipelineDepthStencilStateCreateInfo EnigmaRHI::Utilities::ToVulkanDepthStencilPipelineState(DepthStencilPipelineState depthStencilState)
 {
 	return VkPipelineDepthStencilStateCreateInfo
@@ -273,9 +287,9 @@ VkPipelineDepthStencilStateCreateInfo EnigmaRHI::Utilities::ToVulkanDepthStencil
 		.depthCompareOp = Utilities::ToVulkanCompareOp(depthStencilState.depthCompareOp),
 		.depthBoundsTestEnable = depthStencilState.depthBoundsTestEnable,
 		.stencilTestEnable = depthStencilState.stencilTestEnable,
-		.front = {.compareOp = VK_COMPARE_OP_ALWAYS},
-		.back = {.compareOp = VK_COMPARE_OP_ALWAYS},
-		.minDepthBounds = 0.0f,
-		.maxDepthBounds = 1.0f,
+		.front = ToVulkanStencilOpState(depthStencilState.front),
+		.back = ToVulkanStencilOpState(depthStencilState.back),
+		.minDepthBounds = depthStencilState.minDepthBounds,
+		.maxDepthBounds = depthStencilState.maxDepthBounds,
 	};
 }

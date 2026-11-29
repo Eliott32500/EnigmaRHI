@@ -7,6 +7,7 @@
 #include "PipelineDynamicState.h"
 #include "VertexInputTypes.h"
 #include <vector>
+#include <cstdint>
 
 namespace EnigmaRHI
 {
@@ -23,6 +24,9 @@ namespace EnigmaRHI
 		float depthBiasSlopeFactor = 0.0f;
 
 		float lineWidth = 1.f;
+
+		bool depthClampEnable = false;
+		bool rasterizerDiscardEnable = false;
 	};
 
 	struct ColorBlendAttachmentState
@@ -39,6 +43,17 @@ namespace EnigmaRHI
 		EColorMask colorMask = EColorMask::COLOR_ALL;
 	};
 
+	struct StencilOpState
+	{
+		EStencilOp failOp = EStencilOp::KEEP;
+		EStencilOp passOp = EStencilOp::KEEP;
+		EStencilOp depthFailOp = EStencilOp::KEEP;
+		ECompareOp compareOp = ECompareOp::ALWAYS;
+		uint32_t compareMask = 0xFF;
+		uint32_t writeMask = 0xFF;
+		uint32_t reference = 0;
+	};
+
 	struct DepthStencilPipelineState
 	{
 		bool depthTestEnable = true;
@@ -46,6 +61,12 @@ namespace EnigmaRHI
 		ECompareOp depthCompareOp = ECompareOp::LESS;
 		bool depthBoundsTestEnable = false;
 		bool stencilTestEnable = false;
+
+		StencilOpState front;
+		StencilOpState back;
+
+		float minDepthBounds = 0.0f;
+		float maxDepthBounds = 1.0f;
 	};
 
 	struct MultisamplePipelineState
