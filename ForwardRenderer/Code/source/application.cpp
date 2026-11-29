@@ -1,7 +1,6 @@
 #include "../include/application.h"
 #include <thread>
-#include "VulkanImageTypes.h"
-#include "IGraphicsPipeline.h"
+#include "RHI/IGraphicsPipeline.h"
 #include "RHILog.h"
 
 void Application::Run()

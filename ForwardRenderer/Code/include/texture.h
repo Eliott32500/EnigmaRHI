@@ -2,7 +2,7 @@
 
 #include <cstdint>
 #include <string>
-#include "ImageTypes.h"
+#include "RHI/types/ImageTypes.h"
 
 enum class ETextureColorSpace
 {

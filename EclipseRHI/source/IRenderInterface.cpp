@@ -1,5 +1,5 @@
-#include "../include/IRenderInterface.h"
-#include "../VulkanCore/include/VulkanRenderInterface.h"
+#include "RHI/IRenderInterface.h"
+#include "vulkan/include/VulkanRenderInterface.h"
 #include "RHILog.h"
 
 EnigmaRHI::IRenderInterface* EnigmaRHI::IRenderInterface::CreateRenderInterface(ERenderAPI api)

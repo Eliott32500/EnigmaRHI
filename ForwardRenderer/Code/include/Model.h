@@ -10,8 +10,8 @@
 #include <memory>
 
 #include "Vertex.h"
-#include "IBuffer.h"
-#include "IRenderInterface.h"
+#include "RHI/IBuffer.h"
+#include "RHI/IRenderInterface.h"
 
 struct ModelData
 {

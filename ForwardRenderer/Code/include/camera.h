@@ -1,9 +1,9 @@
 #pragma once
 
 #include "InputManager.h"
-#include "IBuffer.h"
-#include "IDevice.h"
-#include "RHIConfig.h"
+#include "RHI/IBuffer.h"
+#include "RHI/IDevice.h"
+#include "RHI/RHIConfig.h"
 
 struct CameraData
 {
