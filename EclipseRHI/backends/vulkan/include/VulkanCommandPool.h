@@ -22,7 +22,7 @@ namespace EnigmaRHI
 		void AllocateCommandBuffers(VulkanDevice* device, uint32_t count);
 
 		VkCommandBuffer BeginSingleTimeCommands(VulkanDevice* device, VkCommandBuffer commandBuffer);
-		void EndSingleTimeCommands(VulkanDevice* device, VkCommandBuffer commandBuffer);
+		void EndSingleTimeCommands(VulkanDevice* device, VkCommandBuffer commandBuffer) const;
 
 
 		VkCommandPool GetHandle() const { return commandPool; }

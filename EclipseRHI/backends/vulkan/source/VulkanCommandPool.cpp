@@ -68,7 +68,7 @@ void EnigmaRHI::VulkanCommandPool::AllocateCommandBuffers(VulkanDevice* device, 
 	}
 }
 
-void EnigmaRHI::VulkanCommandPool::EndSingleTimeCommands(VulkanDevice* device, VkCommandBuffer commandBuffer)
+void EnigmaRHI::VulkanCommandPool::EndSingleTimeCommands(VulkanDevice* device, VkCommandBuffer commandBuffer) const
 {
 	VK_CHECK(vkEndCommandBuffer(commandBuffer), "Failed to end single-time command buffer");
 	
@@ -79,8 +79,13 @@ void EnigmaRHI::VulkanCommandPool::EndSingleTimeCommands(VulkanDevice* device, V
 		.pCommandBuffers = &commandBuffer,
 	};
 	
-	VK_CHECK(vkQueueSubmit(device->GetGraphicsQueue().GetHandle(), 1, &submitInfo, VK_NULL_HANDLE), "Failed to submit single-time command buffer");
-	VK_CHECK(vkQueueWaitIdle(device->GetGraphicsQueue().GetHandle()), "Failed to wait for single-time command buffer");
+	VkFenceCreateInfo fenceInfo{ .sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO };
+	VkFence fence = VK_NULL_HANDLE;
+	VK_CHECK(vkCreateFence(device->GetHandle(), &fenceInfo, nullptr, &fence), "Failed to create single-time fence");
+
+	VK_CHECK(vkQueueSubmit(device->GetGraphicsQueue().GetHandle(), 1, &submitInfo, fence), "Failed to submit single-time command buffer");
+	VK_CHECK(vkWaitForFences(device->GetHandle(), 1, &fence, VK_TRUE, UINT64_MAX), "Failed to wait for single-time command buffer");
+	vkDestroyFence(device->GetHandle(), fence, nullptr);
 	
 	vkFreeCommandBuffers(device->GetHandle(), commandPool, 1, &commandBuffer);
 }
