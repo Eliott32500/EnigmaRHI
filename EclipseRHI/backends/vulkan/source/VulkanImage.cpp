@@ -104,19 +104,12 @@ void EnigmaRHI::VulkanImage::Create(IDevice* device, ImageDesc& imageDesc)
 
 void EnigmaRHI::VulkanImage::AllocateImageMemory(const VulkanDevice& device, const VkImage& image)
 {
-	VkMemoryRequirements memRequirements;
-	vkGetImageMemoryRequirements(device.GetHandle(), image, &memRequirements);
+	VmaAllocationCreateInfo allocInfo{};
+	allocInfo.usage = VMA_MEMORY_USAGE_GPU_ONLY;
+	allocInfo.requiredFlags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
 
-	VkMemoryAllocateInfo allocInfo
-	{
-		.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
-		.allocationSize = memRequirements.size,
-		.memoryTypeIndex = device.GetPhysicalDevice().FindMemoryType(memRequirements.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT),
-	};
-
-	VK_CHECK(vkAllocateMemory(device.GetHandle(), &allocInfo, nullptr, &memory), "Failed to allocate image memory");
-
-	VK_CHECK(vkBindImageMemory(device.GetHandle(), image, memory, 0), "Failed to bind image memory");
+	VK_CHECK(vmaAllocateMemoryForImage(device.GetAllocator(), image, &allocInfo, &allocation, nullptr), "Failed to allocate image memory");
+	VK_CHECK(vmaBindImageMemory(device.GetAllocator(), allocation, image), "Failed to bind image memory");
 }
 
 void EnigmaRHI::VulkanImage::UploadData(IDevice* device, VulkanCommandPool* commandPool, const ImageDesc& desc, const void* data)
@@ -496,10 +489,10 @@ void EnigmaRHI::VulkanImage::Destroy(IDevice* device)
 			image = VK_NULL_HANDLE;
 		}
 
-		if (memory != VK_NULL_HANDLE)
+		if (allocation != VK_NULL_HANDLE)
 		{
-			vkFreeMemory(vkDevice, memory, nullptr);
-			memory = VK_NULL_HANDLE;
+			vmaFreeMemory(device->API_Vulkan().GetAllocator(), allocation);
+			allocation = VK_NULL_HANDLE;
 		}
 	}
 	else

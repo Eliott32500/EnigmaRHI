@@ -19,14 +19,13 @@ namespace EnigmaRHI
         void CopyTo(VulkanDevice* device, VulkanCommandPool* commandPool, VulkanBuffer& dst, size_t size, size_t srcOffset = 0, size_t dstOffset = 0);
 
         VkBuffer       GetHandle() const { return buffer; }
-        VkDeviceMemory GetMemory() const { return memory; }
         VkDescriptorBufferInfo GetDescriptorInfo() const { return { buffer, 0, desc.size }; }
 
         VulkanBuffer& API_Vulkan() override { return *this; }
 
     private:
         VkBuffer       buffer = VK_NULL_HANDLE;
-        VkDeviceMemory memory = VK_NULL_HANDLE;
+        VmaAllocation  allocation = VK_NULL_HANDLE;
         void* mapped = nullptr;
     };
 }

@@ -26,22 +26,27 @@ void EnigmaRHI::VulkanBuffer::Create(IDevice* device, const BufferDesc& d)
 
     VK_CHECK(vkCreateBuffer(vk, &info, nullptr, &buffer), "Failed to create buffer");
 
-    VkMemoryRequirements req;
-    vkGetBufferMemoryRequirements(vk, buffer, &req);
-
-    VkMemoryAllocateInfo alloc
+    VmaAllocationCreateInfo allocInfo{};
+    switch (d.access)
     {
-        .sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
-        .allocationSize = req.size,
-        .memoryTypeIndex = dev.GetPhysicalDevice().FindMemoryType(req.memoryTypeBits, Utilities::ToVkMemory(d.access)),
-    };
+    case EMemoryAccess::CPU_TO_GPU:
+        allocInfo.usage = VMA_MEMORY_USAGE_CPU_TO_GPU;
+        allocInfo.requiredFlags = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+        break;
+    case EMemoryAccess::GPU_TO_CPU:
+        allocInfo.usage = VMA_MEMORY_USAGE_GPU_TO_CPU;
+        allocInfo.requiredFlags = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+        break;
+    default:
+        allocInfo.usage = VMA_MEMORY_USAGE_GPU_ONLY;
+        break;
+    }
 
-    VK_CHECK(vkAllocateMemory(vk, &alloc, nullptr, &memory), "Failed to allocate buffer memory");
-
-    VK_CHECK(vkBindBufferMemory(vk, buffer, memory, 0), "Failed to bind buffer memory");
+    VK_CHECK(vmaAllocateMemoryForBuffer(dev.GetAllocator(), buffer, &allocInfo, &allocation, nullptr), "Failed to allocate buffer memory");
+    VK_CHECK(vmaBindBufferMemory(dev.GetAllocator(), allocation, buffer), "Failed to bind buffer memory");
 
     if (d.persistentMap && d.access != EMemoryAccess::GPU_ONLY)
-        VK_CHECK(vkMapMemory(vk, memory, 0, VK_WHOLE_SIZE, 0, &mapped), "Failed to map buffer memory");
+        VK_CHECK(vmaMapMemory(dev.GetAllocator(), allocation, &mapped), "Failed to map buffer memory");
 }
 
 void EnigmaRHI::VulkanBuffer::Destroy(IDevice* device)
@@ -49,17 +54,17 @@ void EnigmaRHI::VulkanBuffer::Destroy(IDevice* device)
     if (buffer == VK_NULL_HANDLE)
         return;
 
-    VkDevice vk = device->API_Vulkan().GetHandle();
+    VulkanDevice& dev = device->API_Vulkan();
 
     if (mapped)
     {
-        vkUnmapMemory(vk, memory);
+        vmaUnmapMemory(dev.GetAllocator(), allocation);
         mapped = nullptr;
     }
-    vkDestroyBuffer(vk, buffer, nullptr);
-    vkFreeMemory(vk, memory, nullptr);
+    vkDestroyBuffer(dev.GetHandle(), buffer, nullptr);
+    vmaFreeMemory(dev.GetAllocator(), allocation);
     buffer = VK_NULL_HANDLE;
-    memory = VK_NULL_HANDLE;
+    allocation = VK_NULL_HANDLE;
 }
 
 void* EnigmaRHI::VulkanBuffer::Map(IDevice* device)
@@ -68,7 +73,7 @@ void* EnigmaRHI::VulkanBuffer::Map(IDevice* device)
         LOG_FATAL(ELogCategory::VULKAN, "Cannot map a GPU_ONLY buffer !");
 
     if (!mapped)
-        VK_CHECK(vkMapMemory(device->API_Vulkan().GetHandle(), memory, 0, VK_WHOLE_SIZE, 0, &mapped), "Failed to map buffer memory");
+        VK_CHECK(vmaMapMemory(device->API_Vulkan().GetAllocator(), allocation, &mapped), "Failed to map buffer memory");
     return mapped;
 }
 
@@ -77,7 +82,7 @@ void EnigmaRHI::VulkanBuffer::Unmap(IDevice* device)
     if (!mapped || desc.persistentMap)
         return;
 
-    vkUnmapMemory(device->API_Vulkan().GetHandle(), memory);
+    vmaUnmapMemory(device->API_Vulkan().GetAllocator(), allocation);
     mapped = nullptr;
 }
 

@@ -18,6 +18,7 @@ namespace EnigmaRHI
 
         physicalVulkanDevice.Pick(&instance->API_Vulkan(), &surface->API_Vulkan());
         CreateLogicalDevice();
+        CreateAllocator(instance->API_Vulkan().GetHandle());
 
         capabilities.limits = Utilities::ToDeviceLimits(physicalVulkanDevice.GetLimits());
     }
@@ -33,8 +34,30 @@ namespace EnigmaRHI
             descriptorPool = VK_NULL_HANDLE;
         }
 
+        if (allocator != VK_NULL_HANDLE)
+        {
+            vmaDestroyAllocator(allocator);
+            allocator = VK_NULL_HANDLE;
+        }
+
         vkDestroyDevice(logicalDevice, nullptr);
         logicalDevice = VK_NULL_HANDLE;
+    }
+
+    void VulkanDevice::CreateAllocator(VkInstance instance)
+    {
+        VmaVulkanFunctions functions{};
+        functions.vkGetInstanceProcAddr = vkGetInstanceProcAddr;
+        functions.vkGetDeviceProcAddr = vkGetDeviceProcAddr;
+
+        VmaAllocatorCreateInfo info{};
+        info.physicalDevice = physicalVulkanDevice.Handle();
+        info.device = logicalDevice;
+        info.instance = instance;
+        info.vulkanApiVersion = VK_API_VERSION_1_3;
+        info.pVulkanFunctions = &functions;
+
+        VK_CHECK(vmaCreateAllocator(&info, &allocator), "Failed to create VMA allocator");
     }
 
     void VulkanDevice::CreateLogicalDevice()

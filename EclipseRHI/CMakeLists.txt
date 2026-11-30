@@ -29,8 +29,8 @@ target_compile_features(EnigmaRHI PUBLIC cxx_std_20)
 
 target_include_directories(EnigmaRHI
     PUBLIC
-        "${CMAKE_CURRENT_SOURCE_DIR}/include"          # "RHI/IDevice.h"
-        "${CMAKE_CURRENT_SOURCE_DIR}/Logger/include"   # "RHILog.h"
+        "${CMAKE_CURRENT_SOURCE_DIR}/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Logger/include"
 )
 
 target_include_directories(EnigmaRHI
@@ -48,4 +48,6 @@ target_link_libraries(EnigmaRHI
     PUBLIC
         Vulkan::Headers
         volk
+    PRIVATE
+        VulkanMemoryAllocator
 )

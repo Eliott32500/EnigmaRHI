@@ -6,6 +6,7 @@
 #include "types/VulkanImageTypes.h"
 #include "VulkanQueue.h"
 #include "volk.h"
+#include "vk_mem_alloc.h"
 
 namespace EnigmaRHI
 {
@@ -31,6 +32,7 @@ namespace EnigmaRHI
         IBindingSet* CreateBindingSet(IBindingLayout* layout, const BindingSetDesc& desc) override;
         void DeleteBindingSet(IBindingSet* set) override;
         VkDescriptorPool GetDescriptorPool() const { return descriptorPool; }
+        VmaAllocator GetAllocator() const { return allocator; }
 
         EImageFormat FindDepthFormat() override { return physicalVulkanDevice.FindDepthFormat(); }
 
@@ -47,6 +49,7 @@ namespace EnigmaRHI
     private:
 
         void CreateDescriptorPool();
+        void CreateAllocator(VkInstance instance);
         void CreateLogicalDevice();
 
         VkDevice logicalDevice = VK_NULL_HANDLE;
@@ -54,5 +57,6 @@ namespace EnigmaRHI
         VulkanQueue graphicsQueue;
         VulkanQueue presentQueue;
         VkDescriptorPool descriptorPool = VK_NULL_HANDLE;
+        VmaAllocator allocator = VK_NULL_HANDLE;
     };
 }
