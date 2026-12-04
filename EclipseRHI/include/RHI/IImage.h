@@ -36,6 +36,11 @@ namespace EnigmaRHI
 		virtual void UploadData(IDevice* device, VulkanCommandPool* commandPool, const ImageDesc& desc, const void* data) = 0;
 
 		const ImageDesc& GetDesc() const { return desc; }
+		Extent3D     GetExtent() const { return desc.extent; }
+		EImageFormat GetFormat() const { return desc.format; }
+		uint32_t     GetMipLevels() const { return desc.mipLevels; }
+		uint32_t     GetArrayLayers() const { return desc.arrayLayers; }
+		uint32_t     GetSampleCount() const { return desc.sampleCount; }
 
 		virtual void Destroy(IDevice* device) = 0;
 
