@@ -286,6 +286,7 @@ void Application::DrawFrame()
 		ResizeSwapChain();
 
 	frame = (frame + 1) % EnigmaRHI::MAX_FRAMES_IN_FLIGHT;
+	device->NextFrame();
 }
 
 void Application::ResizeSwapChain()

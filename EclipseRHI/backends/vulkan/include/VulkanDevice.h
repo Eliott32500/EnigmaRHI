@@ -7,6 +7,8 @@
 #include "VulkanQueue.h"
 #include "volk.h"
 #include "vk_mem_alloc.h"
+#include <functional>
+#include <vector>
 
 namespace EnigmaRHI
 {
@@ -18,6 +20,7 @@ namespace EnigmaRHI
         void Create(IInstance* instance, ISurface* surface) override;
         void Destroy() override;
         void WaitIdle() override;
+        void NextFrame() override;
 
         IBuffer* CreateBuffer(const BufferDesc& desc) override;
         IBuffer* CreateBufferWithData(ICommandPool* commandPool, const BufferDesc& desc, const void* data);
@@ -53,6 +56,8 @@ namespace EnigmaRHI
         void CreateAllocator(VkInstance instance);
         void CreatePipelineCache();
         void SavePipelineCache();
+        void FlushDeletions(bool all);
+        void Defer(std::function<void()> destroyFn);
         void CreateLogicalDevice();
 
         VkDevice logicalDevice = VK_NULL_HANDLE;
@@ -62,5 +67,9 @@ namespace EnigmaRHI
         VkDescriptorPool descriptorPool = VK_NULL_HANDLE;
         VmaAllocator allocator = VK_NULL_HANDLE;
         VkPipelineCache pipelineCache = VK_NULL_HANDLE;
+
+        struct PendingDeletion { uint64_t frame; std::function<void()> destroy; };
+        std::vector<PendingDeletion> pendingDeletions;
+        uint64_t frameCounter = 0;
     };
 }

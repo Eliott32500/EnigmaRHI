@@ -32,6 +32,8 @@ namespace EnigmaRHI
         if (logicalDevice == VK_NULL_HANDLE)
             return;
 
+        FlushDeletions(true);
+
         if (pipelineCache != VK_NULL_HANDLE)
         {
             SavePipelineCache();
@@ -53,6 +55,33 @@ namespace EnigmaRHI
 
         vkDestroyDevice(logicalDevice, nullptr);
         logicalDevice = VK_NULL_HANDLE;
+    }
+
+    //Deffered destruction
+    void VulkanDevice::Defer(std::function<void()> destroyFn)
+    {
+        pendingDeletions.push_back({ frameCounter, std::move(destroyFn) });
+    }
+
+    void VulkanDevice::FlushDeletions(bool all)
+    {
+        auto it = pendingDeletions.begin();
+        while (it != pendingDeletions.end())
+        {
+            if (all || frameCounter - it->frame > MAX_FRAMES_IN_FLIGHT)
+            {
+                it->destroy();
+                it = pendingDeletions.erase(it);
+            }
+            else
+                ++it;
+        }
+    }
+
+    void VulkanDevice::NextFrame()
+    {
+        ++frameCounter;
+        FlushDeletions(false);
     }
 
     //Pipeline cache
@@ -209,14 +238,14 @@ namespace EnigmaRHI
 
         staging->API_Vulkan().CopyTo(this, &commandPool->API_Vulkan(), dst->API_Vulkan(), desc.size);
 
-        DeleteBuffer(staging);
+        staging->Destroy(this);
+        delete staging;
         return dst;
     }
 
     void VulkanDevice::DeleteBuffer(IBuffer* buffer)
     {
-        buffer->Destroy(this);
-        delete buffer;
+        Defer([this, buffer] { buffer->Destroy(this); delete buffer; });
     }
 
     IImage* VulkanDevice::CreateImage(ImageDesc& imageDesc)
@@ -260,8 +289,11 @@ namespace EnigmaRHI
 
     void VulkanDevice::DeleteImage(IImage* image)
     {
-        image->Destroy(this);
-        delete image;
+        Defer([this, image] 
+            { 
+                image->Destroy(this); 
+                delete image; 
+            });
     }
 
     IFence* VulkanDevice::CreateFence(bool signaled)
@@ -303,7 +335,12 @@ namespace EnigmaRHI
         l->Create(this, desc);
         return l;
     }
-    void VulkanDevice::DeleteBindingLayout(IBindingLayout* l) { l->Destroy(this); delete l; }
+
+    void VulkanDevice::DeleteBindingLayout(IBindingLayout* l) 
+    { 
+        l->Destroy(this); 
+        delete l;
+    }
 
     IBindingSet* VulkanDevice::CreateBindingSet(IBindingLayout* layout, const BindingSetDesc& desc)
     {
@@ -314,8 +351,11 @@ namespace EnigmaRHI
 
     void VulkanDevice::DeleteBindingSet(IBindingSet* s)
     {
-        s->Destroy(this);
-        delete s;
+        Defer([this, s] 
+            { 
+                s->Destroy(this); 
+                delete s; 
+            });
     }
 
     IQueue& VulkanDevice::GetQueue(ECommandQueueType type)

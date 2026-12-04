@@ -38,6 +38,9 @@ namespace EnigmaRHI
 
 		virtual void WaitIdle() = 0;
 
+		//To call one time per frame, to flush deferred deletions and other per-frame operations
+		virtual void NextFrame() = 0;
+
 		virtual EImageFormat FindDepthFormat() = 0;
 
 		static DeviceSpecifications GetCapabilities() { return capabilities; }
