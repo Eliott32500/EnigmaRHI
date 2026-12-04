@@ -317,7 +317,7 @@ RenderObject* Application::CreateObject(const char* modelPath, const char* textu
 	if (!tex.IsValid())
 		return obj;
 
-	EnigmaRHI::ImageSampler sampler
+	EnigmaRHI::SamplerDesc sampler
 	{
 		.minFilter = EnigmaRHI::EFilter::LINEAR,
 		.magFilter = EnigmaRHI::EFilter::LINEAR,

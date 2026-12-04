@@ -9,6 +9,7 @@
 #include "vk_mem_alloc.h"
 #include <functional>
 #include <vector>
+#include <utility>
 
 namespace EnigmaRHI
 {
@@ -28,6 +29,8 @@ namespace EnigmaRHI
         IImage* CreateImage(ImageDesc& desc) override;
         IImage* CreateImageWithData(ICommandPool* commandPool, const ImageDesc& desc, const void* data) override;
         void DeleteImage(IImage* image) override;
+        ISampler* CreateSampler(const SamplerDesc& desc) override;
+        void DeleteSampler(ISampler* sampler) override;
         IFence* CreateFence(bool signaled = false) override;
         void DeleteFence(IFence* fence) override;
         IBindingLayout* CreateBindingLayout(const BindingLayoutDesc& desc) override;
@@ -36,6 +39,8 @@ namespace EnigmaRHI
         void DeleteBindingSet(IBindingSet* set) override;
         VkDescriptorPool GetDescriptorPool() const { return descriptorPool; }
         VmaAllocator GetAllocator() const { return allocator; }
+
+        VkSampler GetCachedSampler(const SamplerDesc& desc);
         VkPipelineCache GetPipelineCache() const { return pipelineCache; }
 
         EImageFormat FindDepthFormat() override { return physicalVulkanDevice.FindDepthFormat(); }
@@ -67,6 +72,7 @@ namespace EnigmaRHI
         VkDescriptorPool descriptorPool = VK_NULL_HANDLE;
         VmaAllocator allocator = VK_NULL_HANDLE;
         VkPipelineCache pipelineCache = VK_NULL_HANDLE;
+        std::vector<std::pair<SamplerDesc, ISampler*>> samplerCache;
 
         struct PendingDeletion { uint64_t frame; std::function<void()> destroy; };
         std::vector<PendingDeletion> pendingDeletions;

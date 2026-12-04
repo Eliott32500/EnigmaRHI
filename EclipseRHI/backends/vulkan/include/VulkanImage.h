@@ -20,7 +20,6 @@ namespace EnigmaRHI
 
         VkImage GetImage() const { return image; }
         VkImageView GetImageView() const { return view; }
-        VkSampler GetSampler() const { return sampler; }
         VkImageLayout GetImageLayout() const { return imageLayout; };
         VkImageAspectFlags GetAspectMask() const { return aspectMask; };
 
@@ -30,13 +29,11 @@ namespace EnigmaRHI
         VkImage image = VK_NULL_HANDLE;
         VmaAllocation allocation = VK_NULL_HANDLE;
         VkImageView view = VK_NULL_HANDLE;
-        VkSampler sampler = VK_NULL_HANDLE;
         VkImageLayout imageLayout = VK_IMAGE_LAYOUT_UNDEFINED;
         VkImageAspectFlags aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
         bool ownsImage = false;
 
         void CreateView(VulkanDevice* device, VkImageAspectFlags aspect);
-        void CreateSampler(VulkanDevice* device, ImageSampler imageSampler);
         void AllocateImageMemory(const VulkanDevice& device, const VkImage& image);
         void TransitionLayout(VulkanDevice* device, VulkanCommandPool* commandPool, VkImageLayout newLayout);
         void CopyFromBuffer(VulkanDevice* device, VulkanCommandPool* cmdPool, VkBuffer buffer, Extent3D extent);

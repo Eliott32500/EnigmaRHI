@@ -96,9 +96,6 @@ void EnigmaRHI::VulkanImage::Create(IDevice* device, ImageDesc& imageDesc)
 	}
 
 	CreateView(&myDevice, aspectMask);
-
-	if (imageInfo.usage & VK_IMAGE_USAGE_SAMPLED_BIT)
-		CreateSampler(&myDevice, imageDesc.sampler);
 }
 
 
@@ -205,56 +202,6 @@ void EnigmaRHI::VulkanImage::CreateView(VulkanDevice* device, VkImageAspectFlags
 
 	VK_CHECK(vkCreateImageView(device->GetHandle(), &viewInfo, nullptr, &view), "Failed to create image view");
 }
-
-void EnigmaRHI::VulkanImage::CreateSampler(VulkanDevice* device, ImageSampler imageSampler)
-{
-	if (sampler != VK_NULL_HANDLE)
-	{
-		vkDestroySampler(device->GetHandle(), sampler, nullptr);
-		sampler = VK_NULL_HANDLE;
-	}
-
-	const float deviceMax = device->GetCapabilities().limits.maxSamplerAnisotropy;
-	const float requested = imageSampler.maxAnisotropy;
-
-	const bool  useAniso = requested > 0.f;
-	const float aniso = (requested == 1.f) ? deviceMax : (std::min)(requested, deviceMax);
-
-
-	VkSamplerCreateInfo samplerInfo
-	{
-		.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO,
-		.magFilter = Utilities::ToVulkanFilter(imageSampler.magFilter),
-		.minFilter = Utilities::ToVulkanFilter(imageSampler.minFilter),
-		.mipmapMode = Utilities::ToVulkanMipmapMode(imageSampler.mipMapMode),
-
-		// X
-		.addressModeU = Utilities::ToVulkanWrapMode(imageSampler.wrapU),
-		// Y
-		.addressModeV = Utilities::ToVulkanWrapMode(imageSampler.wrapV),
-		// Z
-		.addressModeW = Utilities::ToVulkanWrapMode(imageSampler.wrapW),
-
-		.mipLodBias = imageSampler.mipLodBias,
-
-		// Anisotropic filter
-		.anisotropyEnable = useAniso ? VK_TRUE : VK_FALSE,
-		.maxAnisotropy = useAniso ? aniso : 1.0f,
-
-		.compareEnable = imageSampler.compareEnable,
-		.compareOp = Utilities::ToVulkanCompareOp(imageSampler.compareOp),
-
-		.minLod = imageSampler.minLod,
-		.maxLod = imageSampler.maxLod,
-
-		// Field specifies which color is returned when sampling beyond the image with clamp to border addressing mode
-		.borderColor = Utilities::ToVulkanBorderColor(imageSampler.borderColor),
-		.unnormalizedCoordinates = VK_FALSE,
-	};
-
-	VK_CHECK(vkCreateSampler(device->GetHandle(), &samplerInfo, nullptr, &sampler), "Failed to create texture sampler");
-}
-
 
 void EnigmaRHI::VulkanImage::RecordTransition(VkCommandBuffer cmd, VkImageLayout newLayout)
 {
@@ -468,12 +415,6 @@ void EnigmaRHI::VulkanImage::GenerateMipmaps(VulkanDevice* device, VulkanCommand
 void EnigmaRHI::VulkanImage::Destroy(IDevice* device)
 {
 	VkDevice vkDevice = device->API_Vulkan().GetHandle();
-
-	if (sampler != VK_NULL_HANDLE)
-	{
-		vkDestroySampler(vkDevice, sampler, nullptr);
-		sampler = VK_NULL_HANDLE;
-	}
 
 	if (view != VK_NULL_HANDLE)
 	{

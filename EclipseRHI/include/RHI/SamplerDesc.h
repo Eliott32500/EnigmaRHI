@@ -5,7 +5,7 @@
 
 namespace EnigmaRHI
 {
-	struct ImageSampler
+	struct SamplerDesc
 	{
 		EFilter minFilter = EFilter::LINEAR;
 		EFilter magFilter = EFilter::LINEAR;
@@ -24,5 +24,7 @@ namespace EnigmaRHI
 
 		bool compareEnable = false;
 		ECompareOp compareOp = ECompareOp::ALWAYS;
+
+		bool operator==(const SamplerDesc&) const = default;
 	};
 };

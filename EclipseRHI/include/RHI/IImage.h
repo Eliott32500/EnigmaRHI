@@ -4,7 +4,7 @@
 #include <stdexcept>
 
 #include "RHI/types/ImageTypes.h"
-#include "RHI/ImageSampler.h"
+#include "RHI/SamplerDesc.h"
 #include "RHI/types/CommonTypes.h"
 
 namespace EnigmaRHI
@@ -19,7 +19,7 @@ namespace EnigmaRHI
 		EImageViewType viewType = EImageViewType::VIEW_2D;
 		EImageFormat format;
 		EImageUsage usage;
-		ImageSampler sampler;
+		SamplerDesc sampler;
 		Extent3D extent{0, 0, 1};
 		uint32_t mipLevels = 1;
 		uint32_t arrayLayers = 1;

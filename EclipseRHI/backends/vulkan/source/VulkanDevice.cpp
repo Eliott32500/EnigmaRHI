@@ -3,6 +3,7 @@
 #include "vulkan/include/VulkanImage.h"
 #include "vulkan/include/types/VulkanDeviceCapabilities.h"
 #include "vulkan/include/VulkanFence.h"
+#include "vulkan/include/VulkanSampler.h"
 #include "vulkan/include/VulkanBindingLayout.h"
 #include "vulkan/include/VulkanBindingSet.h"
 #include "RHILog.h"
@@ -33,6 +34,13 @@ namespace EnigmaRHI
             return;
 
         FlushDeletions(true);
+
+        for (auto& entry : samplerCache)
+        {
+            entry.second->Destroy(this);
+            delete entry.second;
+        }
+        samplerCache.clear();
 
         if (pipelineCache != VK_NULL_HANDLE)
         {
@@ -289,11 +297,33 @@ namespace EnigmaRHI
 
     void VulkanDevice::DeleteImage(IImage* image)
     {
-        Defer([this, image] 
-            { 
-                image->Destroy(this); 
-                delete image; 
-            });
+        Defer([this, image] { image->Destroy(this); delete image; });
+    }
+
+    VkSampler VulkanDevice::GetCachedSampler(const SamplerDesc& desc)
+    {
+        for (auto& entry : samplerCache)
+        {
+            if (entry.first == desc)
+                return entry.second->API_Vulkan().GetHandle();
+        }
+
+        ISampler* sampler = new VulkanSampler();
+        sampler->Create(this, desc);
+        samplerCache.emplace_back(desc, sampler);
+        return sampler->API_Vulkan().GetHandle();
+    }
+
+    ISampler* VulkanDevice::CreateSampler(const SamplerDesc& desc)
+    {
+        ISampler* sampler = new VulkanSampler();
+        sampler->Create(this, desc);
+        return sampler;
+    }
+
+    void VulkanDevice::DeleteSampler(ISampler* sampler)
+    {
+        Defer([this, sampler] { sampler->Destroy(this); delete sampler; });
     }
 
     IFence* VulkanDevice::CreateFence(bool signaled)
@@ -315,6 +345,8 @@ namespace EnigmaRHI
             { VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,         1024 },
             { VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,          256 },
             { VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1024 },
+            { VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,           1024 },
+            { VK_DESCRIPTOR_TYPE_SAMPLER,                  256 },
         };
 
         VkDescriptorPoolCreateInfo info
@@ -335,12 +367,7 @@ namespace EnigmaRHI
         l->Create(this, desc);
         return l;
     }
-
-    void VulkanDevice::DeleteBindingLayout(IBindingLayout* l) 
-    { 
-        l->Destroy(this); 
-        delete l;
-    }
+    void VulkanDevice::DeleteBindingLayout(IBindingLayout* l) { l->Destroy(this); delete l; }
 
     IBindingSet* VulkanDevice::CreateBindingSet(IBindingLayout* layout, const BindingSetDesc& desc)
     {
@@ -351,11 +378,7 @@ namespace EnigmaRHI
 
     void VulkanDevice::DeleteBindingSet(IBindingSet* s)
     {
-        Defer([this, s] 
-            { 
-                s->Destroy(this); 
-                delete s; 
-            });
+        Defer([this, s] { s->Destroy(this); delete s; });
     }
 
     IQueue& VulkanDevice::GetQueue(ECommandQueueType type)

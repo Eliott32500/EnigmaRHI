@@ -3,6 +3,7 @@
 #include "vulkan/include/VulkanDevice.h"
 #include "vulkan/include/VulkanBuffer.h"
 #include "vulkan/include/VulkanImage.h"
+#include "vulkan/include/VulkanSampler.h"
 #include "RHILog.h"
 #include "vulkan/include/VulkanCheck.h"
 
@@ -17,10 +18,15 @@ void EnigmaRHI::VulkanBindingSet::Create(IDevice* device, IBindingLayout* layout
 	//Validate every item before allocating the descriptor set
 	for (const BindingSetItem& item : desc.items)
 	{
-		if (item.type == EBindingType::COMBINED_IMAGE_SAMPLER)
+		if (item.type == EBindingType::COMBINED_IMAGE_SAMPLER || item.type == EBindingType::SAMPLED_IMAGE)
 		{
 			if (!item.image)
-				LOG_FATAL(ELogCategory::VULKAN, std::format("BindingSet::Create : slot {} is a COMBINED_IMAGE_SAMPLER but image is null", item.slot));
+				LOG_FATAL(ELogCategory::VULKAN, std::format("BindingSet::Create : slot {} is an image binding but image is null", item.slot));
+		}
+		else if (item.type == EBindingType::SAMPLER)
+		{
+			if (!item.sampler)
+				LOG_FATAL(ELogCategory::VULKAN, std::format("BindingSet::Create : slot {} is a SAMPLER binding but sampler is null", item.slot));
 		}
 		else if (!item.buffer)
 			LOG_FATAL(ELogCategory::VULKAN, std::format("BindingSet::Create : slot {} is a buffer binding but buffer is null", item.slot));
@@ -58,8 +64,21 @@ void EnigmaRHI::VulkanBindingSet::Create(IDevice* device, IBindingLayout* layout
 		if (item.type == EBindingType::COMBINED_IMAGE_SAMPLER)
 		{
 			VulkanImage& img = item.image->API_Vulkan();
-			imageInfos[i] = { img.GetSampler(), img.GetImageView(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
+			const VkSampler vkSampler = item.sampler ? item.sampler->API_Vulkan().GetHandle() : dev.GetCachedSampler(item.image->GetDesc().sampler);
+			imageInfos[i] = { vkSampler, img.GetImageView(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
 			write.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+			write.pImageInfo = &imageInfos[i];
+		}
+		else if (item.type == EBindingType::SAMPLED_IMAGE)
+		{
+			imageInfos[i] = { VK_NULL_HANDLE, item.image->API_Vulkan().GetImageView(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
+			write.descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
+			write.pImageInfo = &imageInfos[i];
+		}
+		else if (item.type == EBindingType::SAMPLER)
+		{
+			imageInfos[i] = { item.sampler->API_Vulkan().GetHandle(), VK_NULL_HANDLE, VK_IMAGE_LAYOUT_UNDEFINED };
+			write.descriptorType = VK_DESCRIPTOR_TYPE_SAMPLER;
 			write.pImageInfo = &imageInfos[i];
 		}
 		else
