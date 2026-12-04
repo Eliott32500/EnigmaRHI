@@ -7,7 +7,10 @@
 #include "vulkan/include/VulkanBindingSet.h"
 #include "RHILog.h"
 #include "vulkan/include/VulkanCheck.h"
+#include "RHI/RHIConfig.h"
 #include <set>
+#include <fstream>
+#include <iterator>
 
 namespace EnigmaRHI
 {
@@ -19,6 +22,7 @@ namespace EnigmaRHI
         physicalVulkanDevice.Pick(&instance->API_Vulkan(), &surface->API_Vulkan());
         CreateLogicalDevice();
         CreateAllocator(instance->API_Vulkan().GetHandle());
+        CreatePipelineCache();
 
         capabilities.limits = Utilities::ToDeviceLimits(physicalVulkanDevice.GetLimits());
     }
@@ -27,6 +31,13 @@ namespace EnigmaRHI
     {
         if (logicalDevice == VK_NULL_HANDLE)
             return;
+
+        if (pipelineCache != VK_NULL_HANDLE)
+        {
+            SavePipelineCache();
+            vkDestroyPipelineCache(logicalDevice, pipelineCache, nullptr);
+            pipelineCache = VK_NULL_HANDLE;
+        }
 
         if (descriptorPool != VK_NULL_HANDLE)
         {
@@ -42,6 +53,37 @@ namespace EnigmaRHI
 
         vkDestroyDevice(logicalDevice, nullptr);
         logicalDevice = VK_NULL_HANDLE;
+    }
+
+    //Pipeline cache
+    void VulkanDevice::CreatePipelineCache()
+    {
+        std::vector<char> data;
+        if (std::ifstream file{ PIPELINE_CACHE_FILE, std::ios::binary })
+            data.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+
+        VkPipelineCacheCreateInfo info
+        {
+            .sType = VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO,
+            .initialDataSize = data.size(),
+            .pInitialData = data.empty() ? nullptr : data.data(),
+        };
+
+        VK_CHECK(vkCreatePipelineCache(logicalDevice, &info, nullptr, &pipelineCache), "Failed to create pipeline cache");
+    }
+
+    void VulkanDevice::SavePipelineCache()
+    {
+        size_t size = 0;
+        if (vkGetPipelineCacheData(logicalDevice, pipelineCache, &size, nullptr) != VK_SUCCESS || size == 0)
+            return;
+
+        std::vector<char> data(size);
+        if (vkGetPipelineCacheData(logicalDevice, pipelineCache, &size, data.data()) != VK_SUCCESS)
+            return;
+
+        if (std::ofstream file{ PIPELINE_CACHE_FILE, std::ios::binary | std::ios::trunc })
+            file.write(data.data(), static_cast<std::streamsize>(size));
     }
 
     void VulkanDevice::CreateAllocator(VkInstance instance)

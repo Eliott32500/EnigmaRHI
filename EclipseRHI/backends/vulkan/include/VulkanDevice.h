@@ -33,6 +33,7 @@ namespace EnigmaRHI
         void DeleteBindingSet(IBindingSet* set) override;
         VkDescriptorPool GetDescriptorPool() const { return descriptorPool; }
         VmaAllocator GetAllocator() const { return allocator; }
+        VkPipelineCache GetPipelineCache() const { return pipelineCache; }
 
         EImageFormat FindDepthFormat() override { return physicalVulkanDevice.FindDepthFormat(); }
 
@@ -50,6 +51,8 @@ namespace EnigmaRHI
 
         void CreateDescriptorPool();
         void CreateAllocator(VkInstance instance);
+        void CreatePipelineCache();
+        void SavePipelineCache();
         void CreateLogicalDevice();
 
         VkDevice logicalDevice = VK_NULL_HANDLE;
@@ -58,5 +61,6 @@ namespace EnigmaRHI
         VulkanQueue presentQueue;
         VkDescriptorPool descriptorPool = VK_NULL_HANDLE;
         VmaAllocator allocator = VK_NULL_HANDLE;
+        VkPipelineCache pipelineCache = VK_NULL_HANDLE;
     };
 }
