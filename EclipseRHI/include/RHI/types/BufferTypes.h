@@ -24,4 +24,12 @@ namespace EnigmaRHI
         INDIRECT = 1 << 6,
     };
     ENIGMA_ENABLE_BITMASK_OPERATORS(EBufferUsage);
+
+    enum class EIndexType
+    {
+        NONE,
+        UINT8,
+        UINT16, 
+        UINT32
+    };
 }

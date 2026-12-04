@@ -4,6 +4,8 @@
 #include "RHI/types/CommonTypes.h"
 #include "RHI/types/DepthStencilTypes.h"
 #include "RHI/types/RasterizationTypes.h"
+#include "RHI/types/ShaderTypes.h"
+#include "RHI/types/BufferTypes.h"
 
 namespace EnigmaRHI
 {
@@ -34,10 +36,10 @@ namespace EnigmaRHI
         virtual void BindPipeline(IPipeline* pipeline) = 0;
         virtual void BindBindingSet(IPipeline* pipeline, IBindingSet* set, uint32_t setIndex = 0) = 0;
         virtual void BindVertexBuffer(IBuffer* buffer, size_t offset = 0, uint32_t binding = 0) = 0;
-        virtual void BindIndexBuffer(IBuffer *buffer) = 0;
+        virtual void BindIndexBuffer(IBuffer* buffer, size_t offset = 0, EIndexType type = EIndexType::UINT32) = 0;
 
-        virtual void DrawIndexed(uint32_t indexCount, uint32_t instanceCount = 1) = 0;
-        virtual void Draw(uint32_t vertexCount, uint32_t instanceCount) = 0;
+        virtual void DrawIndexed(uint32_t indexCount, uint32_t instanceCount = 1, uint32_t firstIndex = 0, int32_t vertexOffset = 0, uint32_t firstInstance = 0) = 0;
+        virtual void Draw(uint32_t vertexCount, uint32_t instanceCount = 1, uint32_t firstVertex = 0, uint32_t firstInstance = 0) = 0;
 
         virtual void Dispatch(uint32_t groupCountX, uint32_t groupCountY = 1, uint32_t groupCountZ = 1) = 0;
 

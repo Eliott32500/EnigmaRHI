@@ -7,4 +7,5 @@ namespace EnigmaRHI::Utilities
 {
 	VkBufferUsageFlags ToVkBufferUsage(EBufferUsage usage);
 	VkMemoryPropertyFlags ToVkMemory(EMemoryAccess access);
+	VkIndexType ToVkIndexType(EIndexType type);
 }

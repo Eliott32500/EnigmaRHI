@@ -5,7 +5,9 @@
 #include "RHILog.h"
 #include "RHI/types/CommonTypes.h"
 #include "vulkan/include/types/VulkanPipelineTypes.h"
+#include "vulkan/include/types/VulkanShaderTypes.h"
 #include "vulkan/include/types/VulkanDepthStencilTypes.h"
+#include "vulkan/include/types/VulkanBufferTypes.h"
 
 void EnigmaRHI::VulkanCommandBuffer::Create(IDevice* device, ICommandPool* commandPool)
 {
@@ -171,28 +173,29 @@ void EnigmaRHI::VulkanCommandBuffer::BindVertexBuffer(IBuffer* buffer, size_t of
     vkCmdBindVertexBuffers(commandBuffer, binding, 1, &vertexBuffer, &vkOffset);
 }
 
-void EnigmaRHI::VulkanCommandBuffer::BindIndexBuffer(IBuffer* buffer)
+void EnigmaRHI::VulkanCommandBuffer::BindIndexBuffer(IBuffer* buffer, size_t offset, EIndexType type)
 {
     vkCmdBindIndexBuffer(
         commandBuffer,
         buffer->API_Vulkan().GetHandle(),
-        0,
-        VK_INDEX_TYPE_UINT32
+        offset,
+        Utilities::ToVkIndexType(type)
     );
 }
 
 void EnigmaRHI::VulkanCommandBuffer::DrawIndexed(
     uint32_t indexCount,
-    uint32_t instanceCount)
+    uint32_t instanceCount,
+    uint32_t firstIndex,
+    int32_t vertexOffset,
+    uint32_t firstInstance)
 {
-    vkCmdDrawIndexed(
-        commandBuffer,
-        indexCount,
-        instanceCount,
-        0,
-        0,
-        0
-    );
+    vkCmdDrawIndexed(commandBuffer, indexCount, instanceCount, firstIndex, vertexOffset, firstInstance);
+}
+
+void EnigmaRHI::VulkanCommandBuffer::Draw(uint32_t vertexCount, uint32_t instanceCount, uint32_t firstVertex, uint32_t firstInstance)
+{
+    vkCmdDraw(commandBuffer, vertexCount, instanceCount, firstVertex, firstInstance);
 }
 
 void EnigmaRHI::VulkanCommandBuffer::Draw(uint32_t vertexCount, uint32_t instanceCount)
