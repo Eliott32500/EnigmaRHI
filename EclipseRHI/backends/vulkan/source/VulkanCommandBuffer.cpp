@@ -198,9 +198,9 @@ void EnigmaRHI::VulkanCommandBuffer::Draw(uint32_t vertexCount, uint32_t instanc
     vkCmdDraw(commandBuffer, vertexCount, instanceCount, firstVertex, firstInstance);
 }
 
-void EnigmaRHI::VulkanCommandBuffer::Draw(uint32_t vertexCount, uint32_t instanceCount)
+void EnigmaRHI::VulkanCommandBuffer::PushConstants(IPipeline* pipeline, EShaderType stages, uint32_t offset, uint32_t size, const void* data)
 {
-    vkCmdDraw(commandBuffer, vertexCount, instanceCount, 0, 0);
+    vkCmdPushConstants(commandBuffer, pipeline->API_Vulkan().layout, Utilities::ToVulkanShaderType(stages), offset, size, data);
 }
 
 void EnigmaRHI::VulkanCommandBuffer::Dispatch(uint32_t groupCountX, uint32_t groupCountY, uint32_t groupCountZ)

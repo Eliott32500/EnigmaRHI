@@ -43,6 +43,8 @@ namespace EnigmaRHI
 		uint32_t patchControlPoints = 3;
 
 		std::array<float, 4> blendConstants{ 0.f, 0.f, 0.f, 0.f };
+
+		std::vector<PushConstantRange> pushConstants;
 	};
 
 	class IGraphicsPipeline : public IPipeline

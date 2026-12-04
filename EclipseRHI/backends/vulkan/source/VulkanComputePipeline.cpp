@@ -4,8 +4,9 @@
 #include "RHILog.h"
 #include "vulkan/include/VulkanCheck.h"
 #include "vulkan/include/VulkanBindingLayout.h"
+#include "vulkan/include/types/VulkanShaderTypes.h"
 
-void EnigmaRHI::VulkanComputePipeline::Create(IShaderModule& shader, IDevice* device, IBindingLayout* layout)
+void EnigmaRHI::VulkanComputePipeline::Create(IShaderModule& shader, IDevice* device, IBindingLayout* layout, const std::vector<PushConstantRange>& pushConstants)
 {
 	if (pipeline.handle != VK_NULL_HANDLE || pipeline.layout != VK_NULL_HANDLE)
 		Destroy(device);
@@ -25,11 +26,17 @@ void EnigmaRHI::VulkanComputePipeline::Create(IShaderModule& shader, IDevice* de
 
 	VkDescriptorSetLayout setLayout = layout->API_Vulkan().GetHandle();
 
+	std::vector<VkPushConstantRange> pushRanges;
+	for (const auto& r : pushConstants)
+		pushRanges.push_back({ Utilities::ToVulkanShaderType(r.stages), r.offset, r.size });
+
 	VkPipelineLayoutCreateInfo pipelineLayoutInfo
 	{
 		.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
 		.setLayoutCount = 1,
 		.pSetLayouts = &setLayout,
+		.pushConstantRangeCount = static_cast<uint32_t>(pushRanges.size()),
+		.pPushConstantRanges = pushRanges.empty() ? nullptr : pushRanges.data(),
 	};
 
 	VkDevice vkDevice = device->API_Vulkan().GetHandle();
@@ -44,7 +51,7 @@ void EnigmaRHI::VulkanComputePipeline::Create(IShaderModule& shader, IDevice* de
 		.layout = pipeline.layout,
 	};
 
-	VK_CHECK(vkCreateComputePipelines(vkDevice, VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &pipeline.handle),
+	VK_CHECK(vkCreateComputePipelines(vkDevice, device->API_Vulkan().GetPipelineCache(), 1, &pipelineInfo, nullptr, &pipeline.handle),
 		"Failed to create compute pipeline");
 }
 

@@ -18,4 +18,11 @@ namespace EnigmaRHI
         ALL = GRAPHICS | COMPUTE,
     };
     ENIGMA_ENABLE_BITMASK_OPERATORS(EShaderType);
+
+    struct PushConstantRange
+    {
+        EShaderType stages = EShaderType::ALL;
+        uint32_t offset = 0;
+        uint32_t size = 0;
+    };
 }

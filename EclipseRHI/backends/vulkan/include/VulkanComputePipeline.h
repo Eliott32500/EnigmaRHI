@@ -9,7 +9,7 @@ namespace EnigmaRHI
 	{
 	public:
 
-		void Create(IShaderModule& computeShaderModule, IDevice* device, IBindingLayout* layout) override;
+		void Create(IShaderModule& computeShaderModule, IDevice* device, IBindingLayout* layout, const std::vector<PushConstantRange>& pushConstants = {}) override;
 		void Destroy(IDevice* device) override;
 
 		VulkanPipeline& API_Vulkan() override { return pipeline; }

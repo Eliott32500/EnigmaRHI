@@ -5,6 +5,7 @@
 #include "vulkan/include/VulkanBindingLayout.h"
 #include "vulkan/include/types/VulkanImageTypes.h"
 #include "vulkan/include/VulkanCheck.h"
+#include "vulkan/include/types/VulkanShaderTypes.h"
 #include <cstring>
 
 void EnigmaRHI::VulkanGraphicsPipeline::Create(const GraphicsPipelineDesc& gp, const Shader& shader, IDevice* device, IBindingLayout* layout)
@@ -179,13 +180,17 @@ void EnigmaRHI::VulkanGraphicsPipeline::Create(const GraphicsPipelineDesc& gp, c
 	//Pipeline layout
 	VkDescriptorSetLayout setLayout = layout->API_Vulkan().GetHandle();
 
+	std::vector<VkPushConstantRange> pushRanges;
+	for (const auto& r : gp.pushConstants)
+		pushRanges.push_back({ Utilities::ToVulkanShaderType(r.stages), r.offset, r.size });
+
 	VkPipelineLayoutCreateInfo pipelineLayoutInfo
 	{
 		.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
 		.setLayoutCount = 1,
 		.pSetLayouts = &setLayout,
-		.pushConstantRangeCount = 0, // Optional
-		.pPushConstantRanges = nullptr, // Optional
+		.pushConstantRangeCount = static_cast<uint32_t>(pushRanges.size()),
+		.pPushConstantRanges = pushRanges.empty() ? nullptr : pushRanges.data(),
 	};
 
 	VK_CHECK(vkCreatePipelineLayout(device->API_Vulkan().GetHandle(), &pipelineLayoutInfo, nullptr, &pipeline.layout),
@@ -256,7 +261,7 @@ void EnigmaRHI::VulkanGraphicsPipeline::Create(const GraphicsPipelineDesc& gp, c
 		.basePipelineIndex = -1, // Optional
 	};
 
-	VK_CHECK(vkCreateGraphicsPipelines(device->API_Vulkan().GetHandle(), VK_NULL_HANDLE, 1, &graphicsPipelineInfo, nullptr, &pipeline.handle),
+	VK_CHECK(vkCreateGraphicsPipelines(device->API_Vulkan().GetHandle(), device->API_Vulkan().GetPipelineCache(), 1, &graphicsPipelineInfo, nullptr, &pipeline.handle),
 		"Failed to create graphics pipeline");
 }
 
