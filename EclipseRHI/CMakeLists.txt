@@ -3,16 +3,16 @@ project(EclipseRHI LANGUAGES CXX)
 
 include(FetchContent)
 
-# ---- Dépendances de la RHI ----
 find_package(Vulkan REQUIRED)
 
 FetchContent_Declare(volk GIT_REPOSITORY https://github.com/zeux/volk.git GIT_TAG 1.4.350)
 FetchContent_Declare(vma  GIT_REPOSITORY https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator GIT_TAG v3.5.0)
 FetchContent_MakeAvailable(volk vma)
 
-target_compile_definitions(volk PUBLIC VK_USE_PLATFORM_WIN32_KHR)
+if(WIN32)
+    target_compile_definitions(volk PUBLIC VK_USE_PLATFORM_WIN32_KHR)
+endif()
 
-# ---- Bibliothèque ----
 file(GLOB_RECURSE RHI_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/include/*.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/source/*.cpp"
