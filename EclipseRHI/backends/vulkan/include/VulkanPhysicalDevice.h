@@ -16,6 +16,8 @@ namespace EnigmaRHI
     {
         std::optional<uint32_t> graphicsFamily;
         std::optional<uint32_t> presentFamily;
+        std::optional<uint32_t> computeFamily;    //dedicated compute family (without graphics)
+        std::optional<uint32_t> transferFamily;   //dedicated transfer familty (without graphics or compute)
         bool isComplete() const { return graphicsFamily.has_value() && presentFamily.has_value(); }
     };
 
@@ -31,7 +33,7 @@ namespace EnigmaRHI
     public:
         void Pick(VulkanInstance* instance, VulkanSurface* surface);
 
-        VkPhysicalDevice GetHandle() const { return handle; }
+        VkPhysicalDevice Handle() const { return handle; }
         const QueueFamilyIndices& Queues() const { return queueFamilies; }
 
         VkPhysicalDeviceLimits GetLimits() const { return properties.limits; }

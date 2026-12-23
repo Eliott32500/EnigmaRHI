@@ -21,8 +21,8 @@ void EnigmaRHI::VulkanGraphicsPipeline::Create(const GraphicsPipelineDesc& gp, c
 
 	pipeline.bindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
 
-	const DeviceFeatures features = IDevice::GetCapabilities().features;
-	const DeviceLimits limits = IDevice::GetCapabilities().limits;
+	const DeviceFeatures& features = device->GetCapabilities().features;
+	const DeviceLimits& limits = device->GetCapabilities().limits;
 
 	const uint32_t colorCount = static_cast<uint32_t>(gp.colorFormats.size());
 
@@ -51,7 +51,7 @@ void EnigmaRHI::VulkanGraphicsPipeline::Create(const GraphicsPipelineDesc& gp, c
 	const VkFormat vkDepthFormat = hasDepthStencil ? Utilities::ToVulkanFormat(gp.depthFormat) : VK_FORMAT_UNDEFINED;
 	const VkFormat vkStencilFormat = (hasDepthStencil && Utilities::HasStencilComponent(gp.depthFormat)) ? vkDepthFormat : VK_FORMAT_UNDEFINED;
 
-	std::vector<VkPipelineShaderStageCreateInfo> shaderStages = CreateShaderInfo(shader);
+	std::vector<VkPipelineShaderStageCreateInfo> shaderStages = CreateShaderInfo(shader, features);
 
 	std::vector<VkVertexInputBindingDescription> bindings;
 
@@ -142,7 +142,7 @@ void EnigmaRHI::VulkanGraphicsPipeline::Create(const GraphicsPipelineDesc& gp, c
 	};
 
 	//Rasterization
-	VkPipelineRasterizationStateCreateInfo rasterizer = Utilities::ToVulkanRasterizationState(gp.rasterizerState);
+	VkPipelineRasterizationStateCreateInfo rasterizer = Utilities::ToVulkanRasterizationState(gp.rasterizerState, limits);
 
 	//Multisampling
 	VkPipelineMultisampleStateCreateInfo multisampling = Utilities::ToVulkanMultisampleState(gp.multisampleState);
@@ -279,7 +279,7 @@ void EnigmaRHI::VulkanGraphicsPipeline::Destroy(IDevice* device)
 	pipeline.layout = VK_NULL_HANDLE;
 }
 
-std::vector<VkPipelineShaderStageCreateInfo> EnigmaRHI::VulkanGraphicsPipeline::CreateShaderInfo(const Shader& shader)
+std::vector<VkPipelineShaderStageCreateInfo> EnigmaRHI::VulkanGraphicsPipeline::CreateShaderInfo(const Shader& shader, const DeviceFeatures& features)
 {
 	std::vector<VkPipelineShaderStageCreateInfo> shaderStages;
 
@@ -328,7 +328,7 @@ std::vector<VkPipelineShaderStageCreateInfo> EnigmaRHI::VulkanGraphicsPipeline::
 		shaderStages.push_back(fragShaderStageInfo);
 	}
 
-	if (shader.geomShader && !IDevice::GetCapabilities().features.geometryShader)
+	if (shader.geomShader && !features.geometryShader)
 		LOG_FATAL(ELogCategory::VULKAN, "Shader::geomShader provided but geometryShader is not supported by this device");
 
 	if (shader.geomShader)

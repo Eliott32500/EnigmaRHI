@@ -20,7 +20,7 @@ namespace EnigmaRHI
 
 	private:
 
-		std::vector<VkPipelineShaderStageCreateInfo> CreateShaderInfo(const Shader& shader);
+		std::vector<VkPipelineShaderStageCreateInfo> CreateShaderInfo(const Shader& shader, const DeviceFeatures& features);
 		VulkanPipeline pipeline;
 	};
 }

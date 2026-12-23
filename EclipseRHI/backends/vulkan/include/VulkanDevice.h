@@ -53,6 +53,7 @@ namespace EnigmaRHI
         VkDevice GetHandle() const { return logicalDevice; }
         const VulkanPhysicalDevice& GetPhysicalDevice() const { return physicalVulkanDevice; }
         VulkanQueue& GetGraphicsQueue() { return graphicsQueue; }
+        VulkanQueue& GetVulkanQueue(ECommandQueueType type);
         VulkanQueue& GetPresentQueue() { return presentQueue; }
 
     private:
@@ -69,6 +70,10 @@ namespace EnigmaRHI
         VulkanPhysicalDevice physicalVulkanDevice;
         VulkanQueue graphicsQueue;
         VulkanQueue presentQueue;
+        VulkanQueue computeQueue;
+        VulkanQueue transferQueue;
+        bool hasDedicatedCompute = false;
+        bool hasDedicatedTransfer = false;
         VkDescriptorPool descriptorPool = VK_NULL_HANDLE;
         VmaAllocator allocator = VK_NULL_HANDLE;
         VkPipelineCache pipelineCache = VK_NULL_HANDLE;

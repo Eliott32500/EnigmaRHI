@@ -12,7 +12,7 @@ namespace EnigmaRHI
 
 		VulkanCommandPool() = default;
 
-		void Create(IDevice* device) override;
+		void Create(IDevice* device, ECommandQueueType queueType = ECommandQueueType::GRAPHICS) override;
 		void Destroy(IDevice* device) override;
 
 		void Reset(IDevice* device) override;
@@ -35,6 +35,7 @@ namespace EnigmaRHI
 	private:
 
 		VkCommandPool commandPool = VK_NULL_HANDLE;
+		ECommandQueueType queueType = ECommandQueueType::GRAPHICS;
 		std::vector<VulkanCommandBuffer> commandBuffers;
 	};
 }

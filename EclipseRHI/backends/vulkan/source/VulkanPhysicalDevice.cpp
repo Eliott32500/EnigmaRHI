@@ -154,6 +154,17 @@ namespace EnigmaRHI
             if (present && !indices.presentFamily)  
                 indices.presentFamily = i;
         }
+
+        for (uint32_t i = 0; i < count; i++)
+        {
+            const VkQueueFlags flags = families[i].queueFlags;
+
+            if ((flags & VK_QUEUE_COMPUTE_BIT) && !(flags & VK_QUEUE_GRAPHICS_BIT) && !indices.computeFamily)
+                indices.computeFamily = i;
+
+            if ((flags & VK_QUEUE_TRANSFER_BIT) && !(flags & (VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT)) && !indices.transferFamily)
+                indices.transferFamily = i;
+        }
         return indices;
     }
 

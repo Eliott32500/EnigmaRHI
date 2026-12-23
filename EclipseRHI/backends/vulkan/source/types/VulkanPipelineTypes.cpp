@@ -190,9 +190,8 @@ VkColorComponentFlags EnigmaRHI::Utilities::ToVulkanColorComponent(EColorMask co
 	return result;
 }
 
-VkPipelineRasterizationStateCreateInfo EnigmaRHI::Utilities::ToVulkanRasterizationState(RasterizerPipelineState rasterization)
+VkPipelineRasterizationStateCreateInfo EnigmaRHI::Utilities::ToVulkanRasterizationState(RasterizerPipelineState rasterization, const DeviceLimits& l)
 {
-	DeviceLimits l = IDevice::GetCapabilities().limits;
 	const float minLineWidth = l.lineWidthLimits[0];
 	const float maxLineWidth = l.lineWidthLimits[1];
 

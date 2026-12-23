@@ -47,7 +47,7 @@ namespace EnigmaRHI
 
 		virtual EImageFormat FindDepthFormat() = 0;
 
-		static DeviceSpecifications GetCapabilities() { return capabilities; }
+		const DeviceSpecifications& GetCapabilities() const { return capabilities; }
 
 		virtual IQueue& GetQueue(ECommandQueueType type) = 0;
 
@@ -55,6 +55,6 @@ namespace EnigmaRHI
 
 	protected:
 		
-		inline static DeviceSpecifications capabilities{};
+		DeviceSpecifications capabilities{};
 	};
 }

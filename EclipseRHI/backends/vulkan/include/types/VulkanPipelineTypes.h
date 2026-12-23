@@ -6,6 +6,7 @@
 #include "RHI/types/DepthStencilTypes.h"
 #include "RHI/types/PipelineDynamicState.h"
 #include "RHI/PipelineStates.h"
+#include "RHI/DeviceCapabilities.h"
 #include "RHI/types/RenderTypes.h"
 #include "RHI/types/VertexInputTypes.h"
 #include <vector>
@@ -28,7 +29,7 @@ namespace EnigmaRHI::Utilities
     std::vector<VkDynamicState> ToVulkanDynamicStates(const std::vector<EDynamicState>& dynamicStates);
     VkColorComponentFlags ToVulkanColorComponent(EColorMask colorComponents);
 
-    VkPipelineRasterizationStateCreateInfo ToVulkanRasterizationState(RasterizerPipelineState rasterization);
+    VkPipelineRasterizationStateCreateInfo ToVulkanRasterizationState(RasterizerPipelineState rasterization, const DeviceLimits& limits);
     VkPipelineColorBlendAttachmentState ToVulkanColorBlendAttachment(ColorBlendAttachmentState colorBlendAttachment);
     VulkanColorBlendState ToVulkanColorBlendState(const std::vector<ColorBlendAttachmentState>& colorBlendAttachmentList);
     VkPipelineMultisampleStateCreateInfo ToVulkanMultisampleState(MultisamplePipelineState multisampleState);

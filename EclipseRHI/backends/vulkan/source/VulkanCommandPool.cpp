@@ -3,10 +3,12 @@
 #include "RHILog.h"
 #include "vulkan/include/VulkanCheck.h"
 
-void EnigmaRHI::VulkanCommandPool::Create(IDevice* device)
+void EnigmaRHI::VulkanCommandPool::Create(IDevice* device, ECommandQueueType type)
 {
 	if (commandPool != VK_NULL_HANDLE)
 		Destroy(device);
+
+	queueType = type;
 
 	VulkanDevice* vulkanDevice = &device->API_Vulkan();
 
@@ -24,7 +26,7 @@ void EnigmaRHI::VulkanCommandPool::CreateCommandPool(VulkanDevice* device)
 	{
 		.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO,
 		.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT,
-		.queueFamilyIndex = device->GetGraphicsQueue().FamilyIndex(),
+		.queueFamilyIndex = device->GetVulkanQueue(queueType).FamilyIndex(),
 	};
 	
 	VK_CHECK(vkCreateCommandPool(device->GetHandle(), &poolInfo, nullptr, &commandPool), "Failed to create command pool");
@@ -83,7 +85,7 @@ void EnigmaRHI::VulkanCommandPool::EndSingleTimeCommands(VulkanDevice* device, V
 	VkFence fence = VK_NULL_HANDLE;
 	VK_CHECK(vkCreateFence(device->GetHandle(), &fenceInfo, nullptr, &fence), "Failed to create single-time fence");
 
-	VK_CHECK(vkQueueSubmit(device->GetGraphicsQueue().GetHandle(), 1, &submitInfo, fence), "Failed to submit single-time command buffer");
+	VK_CHECK(vkQueueSubmit(device->GetVulkanQueue(queueType).GetHandle(), 1, &submitInfo, fence), "Failed to submit single-time command buffer");
 	VK_CHECK(vkWaitForFences(device->GetHandle(), 1, &fence, VK_TRUE, UINT64_MAX), "Failed to wait for single-time command buffer");
 	vkDestroyFence(device->GetHandle(), fence, nullptr);
 	

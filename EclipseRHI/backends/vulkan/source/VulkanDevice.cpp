@@ -130,7 +130,7 @@ namespace EnigmaRHI
         functions.vkGetDeviceProcAddr = vkGetDeviceProcAddr;
 
         VmaAllocatorCreateInfo info{};
-        info.physicalDevice = physicalVulkanDevice.GetHandle();
+        info.physicalDevice = physicalVulkanDevice.Handle();
         info.device = logicalDevice;
         info.instance = instance;
         info.vulkanApiVersion = VK_API_VERSION_1_3;
@@ -144,6 +144,8 @@ namespace EnigmaRHI
         const QueueFamilyIndices& indices = physicalVulkanDevice.Queues();
 
         std::set<uint32_t> uniqueFamilies = { indices.graphicsFamily.value(), indices.presentFamily.value() };
+        if (indices.computeFamily)  uniqueFamilies.insert(indices.computeFamily.value());
+        if (indices.transferFamily) uniqueFamilies.insert(indices.transferFamily.value());
         std::vector<VkDeviceQueueCreateInfo> queueInfos;
         float priority = 1.0f;
         for (uint32_t family : uniqueFamilies)
@@ -157,7 +159,7 @@ namespace EnigmaRHI
         }
 
         VkPhysicalDeviceFeatures supported{};
-        vkGetPhysicalDeviceFeatures(physicalVulkanDevice.GetHandle(), &supported);
+        vkGetPhysicalDeviceFeatures(physicalVulkanDevice.Handle(), &supported);
 
         DeviceFeatures required = GetRequiredFeatures();
         required.fillModeNonSolid = supported.fillModeNonSolid == VK_TRUE;
@@ -211,7 +213,7 @@ namespace EnigmaRHI
             .pEnabledFeatures = nullptr,
         };
 
-        VK_CHECK(vkCreateDevice(physicalVulkanDevice.GetHandle(), &createInfo, nullptr, &logicalDevice), "Failed to create logical device");
+        VK_CHECK(vkCreateDevice(physicalVulkanDevice.Handle(), &createInfo, nullptr, &logicalDevice), "Failed to create logical device");
 
         capabilities.features = required;   // = ce qui est reellement active sur le device
 
@@ -221,6 +223,19 @@ namespace EnigmaRHI
 
         graphicsQueue.Init(GetHandle(), indices.graphicsFamily.value(), ECommandQueueType::GRAPHICS);
         presentQueue.Init(GetHandle(), indices.presentFamily.value(), ECommandQueueType::GRAPHICS);
+
+        hasDedicatedCompute = indices.computeFamily.has_value();
+        if (hasDedicatedCompute)
+            computeQueue.Init(GetHandle(), indices.computeFamily.value(), ECommandQueueType::COMPUTE, 0, true);
+
+        hasDedicatedTransfer = indices.transferFamily.has_value();
+        if (hasDedicatedTransfer)
+            transferQueue.Init(GetHandle(), indices.transferFamily.value(), ECommandQueueType::TRANSFER, 0, true);
+
+        LOG_INFO(ELogCategory::VULKAN, std::format("Queues : graphics family {}, compute {}, transfer {}",
+            indices.graphicsFamily.value(),
+            hasDedicatedCompute ? std::format("{} (dedicated)", indices.computeFamily.value()) : std::string("shared with graphics"),
+            hasDedicatedTransfer ? std::format("{} (dedicated)", indices.transferFamily.value()) : std::string("shared with graphics")));
     }
 
     IBuffer* VulkanDevice::CreateBuffer(const BufferDesc& desc)
@@ -275,7 +290,7 @@ namespace EnigmaRHI
         {
             //Mipmaps are generated with vkCmdBlitImage : if the format cannot be blitted/filtered -> keep a single level
             VkFormatProperties props;
-            vkGetPhysicalDeviceFormatProperties(physicalVulkanDevice.GetHandle(), Utilities::ToVulkanFormat(d.format), &props);
+            vkGetPhysicalDeviceFormatProperties(physicalVulkanDevice.Handle(), Utilities::ToVulkanFormat(d.format), &props);
 
             constexpr VkFormatFeatureFlags needed = VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT
                 | VK_FORMAT_FEATURE_BLIT_SRC_BIT | VK_FORMAT_FEATURE_BLIT_DST_BIT;
@@ -367,12 +382,7 @@ namespace EnigmaRHI
         l->Create(this, desc);
         return l;
     }
-
-    void VulkanDevice::DeleteBindingLayout(IBindingLayout* l) 
-    { 
-        l->Destroy(this); 
-        delete l; 
-    }
+    void VulkanDevice::DeleteBindingLayout(IBindingLayout* l) { l->Destroy(this); delete l; }
 
     IBindingSet* VulkanDevice::CreateBindingSet(IBindingLayout* layout, const BindingSetDesc& desc)
     {
@@ -386,14 +396,23 @@ namespace EnigmaRHI
         Defer([this, s] { s->Destroy(this); delete s; });
     }
 
-    IQueue& VulkanDevice::GetQueue(ECommandQueueType type)
+    VulkanQueue& VulkanDevice::GetVulkanQueue(ECommandQueueType type)
     {
         switch (type)
         {
+        case ECommandQueueType::COMPUTE:
+            return hasDedicatedCompute ? computeQueue : graphicsQueue;
+        case ECommandQueueType::TRANSFER:
+            return hasDedicatedTransfer ? transferQueue : graphicsQueue;
         case ECommandQueueType::GRAPHICS:
         default:
             return graphicsQueue;
         }
+    }
+
+    IQueue& VulkanDevice::GetQueue(ECommandQueueType type)
+    {
+        return GetVulkanQueue(type);
     }
 
     void VulkanDevice::WaitIdle()

@@ -6,10 +6,11 @@
 #include "RHILog.h"
 #include "vulkan/include/VulkanCheck.h"
 
-void EnigmaRHI::VulkanQueue::Init(VkDevice device, uint32_t family, ECommandQueueType t, uint32_t queueIndex)
+void EnigmaRHI::VulkanQueue::Init(VkDevice device, uint32_t family, ECommandQueueType t, uint32_t queueIndex, bool isDedicated)
 {
     familyIndex = family;
     type = t;
+    dedicated = isDedicated;
     vkGetDeviceQueue(device, family, queueIndex, &queue);
 }
 
@@ -22,6 +23,18 @@ void EnigmaRHI::VulkanQueue::Submit(ICommandBuffer* cmd, ISwapChain* swapChain, 
         sc.GetImageAvailable(), VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
         sc.GetRenderFinished(), VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
         fence->API_Vulkan().GetHandle());
+
+    if (result != VK_SUCCESS)
+        LOG_FATAL(ELogCategory::VULKAN, std::format("Failed to submit command buffer [{}]", Utilities::VkResultToString(result)));
+}
+
+void EnigmaRHI::VulkanQueue::Submit(ICommandBuffer* cmd, IFence* fence)
+{
+    VkResult result = SubmitInternal(
+        cmd->API_Vulkan().GetHandle(),
+        VK_NULL_HANDLE, 0,
+        VK_NULL_HANDLE, 0,
+        fence ? fence->API_Vulkan().GetHandle() : VK_NULL_HANDLE);
 
     if (result != VK_SUCCESS)
         LOG_FATAL(ELogCategory::VULKAN, std::format("Failed to submit command buffer [{}]", Utilities::VkResultToString(result)));

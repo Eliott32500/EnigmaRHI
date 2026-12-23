@@ -1,5 +1,6 @@
 #pragma once
 #include "RHI/ICommandBuffer.h"
+#include "RHI/types/CommandTypes.h"
 #include <iostream>
 #include <vector>
 
@@ -13,7 +14,7 @@ namespace EnigmaRHI
 	public:
 
 		virtual ~ICommandPool() = default;
-		virtual void Create(class IDevice* device) = 0;
+		virtual void Create(class IDevice* device, ECommandQueueType queueType = ECommandQueueType::GRAPHICS) = 0;
 		virtual void Destroy(class IDevice* device) = 0;
 
 		virtual void Reset(IDevice* device) = 0;
