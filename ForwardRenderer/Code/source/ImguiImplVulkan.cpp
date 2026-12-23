@@ -4,6 +4,7 @@
 #include "vulkan/include/VulkanDevice.h"
 #include "vulkan/include/VulkanCommandBuffer.h"
 #include "vulkan/include/VulkanSwapChain.h"
+#include "vulkan/include/types/VulkanImageTypes.h"
 
 void ImguiImplVulkan::InitImGui(Window* window, EnigmaRHI::IDevice* device, EnigmaRHI::IInstance* instance, EnigmaRHI::ISwapChain* swapchain)
 {
@@ -56,7 +57,14 @@ void ImguiImplVulkan::InitImGui(Window* window, EnigmaRHI::IDevice* device, Enig
     initInfo.PipelineInfoMain.PipelineRenderingCreateInfo.colorAttachmentCount = 1;
 
     initInfo.PipelineInfoMain.PipelineRenderingCreateInfo.pColorAttachmentFormats = &colorFormat;
-    initInfo.PipelineInfoMain.PipelineRenderingCreateInfo.depthAttachmentFormat = VK_FORMAT_D32_SFLOAT;
+
+    const EnigmaRHI::EImageFormat rhiDepthFormat = device->FindDepthFormat();
+    const VkFormat depthFormat = EnigmaRHI::Utilities::ToVulkanFormat(rhiDepthFormat);
+
+    initInfo.PipelineInfoMain.PipelineRenderingCreateInfo.depthAttachmentFormat = depthFormat;
+
+    if (EnigmaRHI::Utilities::HasStencilComponent(rhiDepthFormat))
+        initInfo.PipelineInfoMain.PipelineRenderingCreateInfo.stencilAttachmentFormat = depthFormat;
 
     ImGui_ImplVulkan_Init(&initInfo);
 }

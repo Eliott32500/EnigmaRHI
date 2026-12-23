@@ -38,6 +38,7 @@ void Application::InitAPI()
 	renderer->InitRHI(instanceInfo, windowInfo, WIDTH, HEIGHT);
 	renderer->CreateRendererData();
 
+	imgui = new ImguiImplVulkan();
 	imgui->InitImGui(window, renderer->GetDevice(), renderer->GetInstance(), renderer->GetSwapChain());
 
 	EnigmaRHI::Extent2D extent = renderer->GetSwapChainExtent();
@@ -198,6 +199,8 @@ void Application::CleanUp()
 	delete cam;
 
 	imgui->Destroy();
+	delete imgui;
+	imgui = nullptr;
 
 	renderer->DestroyRenderer();
 

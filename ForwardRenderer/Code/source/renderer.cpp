@@ -131,13 +131,15 @@ void Renderer::BeginFrame()
 
 	if (!frameFences[frame]->Wait(device))
 		LOG_FATAL(ELogCategory::VULKAN, "Failed to wait for fence!");
-
-	frameFences[frame]->Reset(device);
 }
 
 bool Renderer::AquireNextFrame()
 {
-	return swapChain->Acquire(device, frame) != EnigmaRHI::EAcquireResult::OUT_OF_DATE;
+	if (swapChain->Acquire(device, frame) == EnigmaRHI::EAcquireResult::OUT_OF_DATE)
+		return false;
+
+	frameFences[frame]->Reset(device);
+	return true;
 }
 
 void Renderer::InitFrame(EnigmaRHI::ICommandBuffer* cmd, EnigmaRHI::Extent2D extent)

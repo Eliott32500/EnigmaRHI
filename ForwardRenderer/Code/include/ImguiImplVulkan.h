@@ -31,7 +31,7 @@
 #define IMGUI_IMPL_VULKAN_HAS_DESCRIPTOR_HEAP
 #endif
 
-#include "Window.h"
+#include "window.h"
 #include "RHI/IDevice.h"
 #include "RHI/IInstance.h"
 #include "RHI/ISwapChain.h"
