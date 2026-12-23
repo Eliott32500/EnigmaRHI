@@ -1,8 +1,11 @@
 #pragma once
 
-enum ECommandQueueType
+namespace EnigmaRHI
 {
-	GRAPHICS,
-	COMPUTE,
-	TRANSFER
-};
+	enum ECommandQueueType
+	{
+		GRAPHICS,
+		COMPUTE,
+		TRANSFER
+	};
+}

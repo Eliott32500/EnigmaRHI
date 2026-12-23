@@ -34,7 +34,7 @@ target_include_directories(EnigmaRHI
 )
 
 target_include_directories(EnigmaRHI
-    PRIVATE
+    PUBLIC
         "${CMAKE_CURRENT_SOURCE_DIR}/backends"
 )
 
@@ -48,6 +48,5 @@ target_link_libraries(EnigmaRHI
     PUBLIC
         Vulkan::Headers
         volk
-    PRIVATE
         VulkanMemoryAllocator
 )

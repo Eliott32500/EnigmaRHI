@@ -283,7 +283,7 @@ void EnigmaRHI::VulkanImage::CopyFromBuffer(VulkanDevice* device, VulkanCommandP
 void EnigmaRHI::VulkanImage::GenerateMipmaps(VulkanDevice* device, VulkanCommandPool* commandPool, const ImageDesc& desc)
 {
 	VkFormatProperties formatProperties;
-	vkGetPhysicalDeviceFormatProperties(device->GetPhysicalDevice().Handle(), Utilities::ToVulkanFormat(desc.format), &formatProperties);
+	vkGetPhysicalDeviceFormatProperties(device->GetPhysicalDevice().GetHandle(), Utilities::ToVulkanFormat(desc.format), &formatProperties);
 	constexpr VkFormatFeatureFlags requiredFeatures = VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT
 		| VK_FORMAT_FEATURE_BLIT_SRC_BIT | VK_FORMAT_FEATURE_BLIT_DST_BIT;
 

@@ -130,7 +130,7 @@ namespace EnigmaRHI
         functions.vkGetDeviceProcAddr = vkGetDeviceProcAddr;
 
         VmaAllocatorCreateInfo info{};
-        info.physicalDevice = physicalVulkanDevice.Handle();
+        info.physicalDevice = physicalVulkanDevice.GetHandle();
         info.device = logicalDevice;
         info.instance = instance;
         info.vulkanApiVersion = VK_API_VERSION_1_3;
@@ -157,7 +157,7 @@ namespace EnigmaRHI
         }
 
         VkPhysicalDeviceFeatures supported{};
-        vkGetPhysicalDeviceFeatures(physicalVulkanDevice.Handle(), &supported);
+        vkGetPhysicalDeviceFeatures(physicalVulkanDevice.GetHandle(), &supported);
 
         DeviceFeatures required = GetRequiredFeatures();
         required.fillModeNonSolid = supported.fillModeNonSolid == VK_TRUE;
@@ -211,7 +211,7 @@ namespace EnigmaRHI
             .pEnabledFeatures = nullptr,
         };
 
-        VK_CHECK(vkCreateDevice(physicalVulkanDevice.Handle(), &createInfo, nullptr, &logicalDevice), "Failed to create logical device");
+        VK_CHECK(vkCreateDevice(physicalVulkanDevice.GetHandle(), &createInfo, nullptr, &logicalDevice), "Failed to create logical device");
 
         capabilities.features = required;   // = ce qui est reellement active sur le device
 
@@ -275,7 +275,7 @@ namespace EnigmaRHI
         {
             //Mipmaps are generated with vkCmdBlitImage : if the format cannot be blitted/filtered -> keep a single level
             VkFormatProperties props;
-            vkGetPhysicalDeviceFormatProperties(physicalVulkanDevice.Handle(), Utilities::ToVulkanFormat(d.format), &props);
+            vkGetPhysicalDeviceFormatProperties(physicalVulkanDevice.GetHandle(), Utilities::ToVulkanFormat(d.format), &props);
 
             constexpr VkFormatFeatureFlags needed = VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT
                 | VK_FORMAT_FEATURE_BLIT_SRC_BIT | VK_FORMAT_FEATURE_BLIT_DST_BIT;
@@ -367,7 +367,12 @@ namespace EnigmaRHI
         l->Create(this, desc);
         return l;
     }
-    void VulkanDevice::DeleteBindingLayout(IBindingLayout* l) { l->Destroy(this); delete l; }
+
+    void VulkanDevice::DeleteBindingLayout(IBindingLayout* l) 
+    { 
+        l->Destroy(this); 
+        delete l; 
+    }
 
     IBindingSet* VulkanDevice::CreateBindingSet(IBindingLayout* layout, const BindingSetDesc& desc)
     {

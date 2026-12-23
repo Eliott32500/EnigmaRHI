@@ -51,7 +51,7 @@ void EnigmaRHI::VulkanSwapChain::DestroyResources(IDevice* device)
 
 VkSurfaceFormatKHR EnigmaRHI::VulkanSwapChain::ChooseSwapSurfaceFormat(const std::vector<VkSurfaceFormatKHR>& availableFormats)
 {
-	constexpr VkFormat preferredFormats[] = { VK_FORMAT_B8G8R8A8_SRGB, VK_FORMAT_R8G8B8A8_SRGB };
+	constexpr VkFormat preferredFormats[] = { VK_FORMAT_B8G8R8A8_UNORM, VK_FORMAT_R8G8B8A8_UNORM };
 
 	for (VkFormat wanted : preferredFormats)
 	{
@@ -106,12 +106,14 @@ void EnigmaRHI::VulkanSwapChain::Create(IDevice* device, ISurface* surface, Exte
 	if (swapChain != VK_NULL_HANDLE)
 		Destroy(device);
 
-	SwapChainSupportDetails swapChainSupport = VulkanPhysicalDevice::QuerySwapChainSupport(device->API_Vulkan().GetPhysicalDevice().Handle(), surface->API_Vulkan().GetHandle());
+	SwapChainSupportDetails swapChainSupport = VulkanPhysicalDevice::QuerySwapChainSupport(device->API_Vulkan().GetPhysicalDevice().GetHandle(), surface->API_Vulkan().GetHandle());
 
 	swapChainSurfaceFormat = ChooseSwapSurfaceFormat(swapChainSupport.formats);
 	VkPresentModeKHR presentMode = ChooseSwapPresentMode(swapChainSupport.presentModes);
 	swapChainExtent = ChooseSwapExtent(swapChainSupport.capabilities, windowExtent);
 	uint32_t imageCount = ChooseSwapMinImageCount(swapChainSupport.capabilities);
+
+	minImageCount = imageCount;
 
 	if (swapChainExtent.width == 0 || swapChainExtent.height == 0)
 		LOG_FATAL(ELogCategory::VULKAN, "SwapChain::Create called with a 0x0 extent (window minimized ?)");

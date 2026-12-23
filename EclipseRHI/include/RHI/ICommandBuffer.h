@@ -13,7 +13,6 @@ namespace EnigmaRHI
     class IDevice;
 	class ICommandPool;
 	class IPipeline;
-    class ISync;
 	class IDescriptor;
 	class ISwapChain;
 	class IBuffer;

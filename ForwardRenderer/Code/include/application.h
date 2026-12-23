@@ -3,6 +3,9 @@
 #include "../include/Model.h"
 #include "../include/texture.h"
 #include "../include/camera.h"
+#include "../include/window.h"
+#include "../include/renderer.h"
+#include "../include/ImguiImplVulkan.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -36,37 +39,18 @@ public:
 
 private:
 
-	EnigmaRHI::IRenderInterface* rhi = nullptr;
-
-	EnigmaRHI::IInstance* instance = nullptr;
-	EnigmaRHI::IDevice* device = nullptr;
-	EnigmaRHI::ISwapChain* swapChain = nullptr;
-	EnigmaRHI::ICommandPool* commandPool = nullptr;
-	EnigmaRHI::IBindingLayout* bindingLayout = nullptr;
-	EnigmaRHI::IDescriptor* descriptor = nullptr;
-	EnigmaRHI::IGraphicsPipeline* pipeline = nullptr;
-	EnigmaRHI::ISurface* surface = nullptr;
-	EnigmaRHI::ISync* syncronizer = nullptr;
-	EnigmaRHI::IShaderModule* vertShader = nullptr;
-	EnigmaRHI::IShaderModule* fragShader = nullptr;
-
-	EnigmaRHI::IImage* depthImage = nullptr;
-
 	Camera* cam = nullptr;
+
+	Renderer* renderer = nullptr;
 
 	void InitAPI();
 	void MainLoop();
 	void CleanUp();
-	void CreateDepthImage();
 
-	GLFWwindow* mainWindow = nullptr;
-
-	void InitWindow();
+	Window* window = nullptr;
 
 	const uint32_t WIDTH = 1920;
 	const uint32_t HEIGHT = 1080;
-
-	uint32_t frame = 0;
 
 	const char* TEXTURE_PATH = "Assets/Textures/viking_room.png";
 	const char* MODEL_PATH = "Assets/Meshes/viking_room.obj";
@@ -76,7 +60,7 @@ private:
 	void DrawFrame();
 	void ResizeSwapChain();
 
-	std::array<EnigmaRHI::IFence*, EnigmaRHI::MAX_FRAMES_IN_FLIGHT> frameFences;
+	ImguiImplVulkan* imgui = nullptr;
 
 	std::vector<RenderObject*> renderObjets;
 	RenderObject* CreateObject(const char* modelPath, const char* texturePath, glm::vec3 translate, float rotate, glm::vec3 scale);

@@ -5,36 +5,17 @@
 
 void Application::Run()
 {
-	InitWindow();
+	window = new Window();
+	window->Create(WIDTH, HEIGHT, "EnigmaRHI");
+
 	InitAPI();
 	MainLoop();
 	CleanUp();
 }
 
-void Application::InitWindow()
-{
-	glfwInit();
-
-	glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-	glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
-
-	mainWindow = glfwCreateWindow(WIDTH, HEIGHT, "EnigmaRHI", nullptr, nullptr);
-	glfwSetWindowUserPointer(mainWindow, this);
-	glfwSetCursorPosCallback(mainWindow, InputManager::MouseCallback);
-}
-
 void Application::InitAPI()
 {
-	rhi = EnigmaRHI::IRenderInterface::CreateRenderInterface(EnigmaRHI::ERenderAPI::Vulkan);
-
-	instance = rhi->InstantiateInstance();
-	surface = rhi->InstantiateSurface();
-	device = rhi->InstantiateDevice();
-	commandPool = rhi->InstantiateCommandPool();
-	swapChain = rhi->InstantiateSwapChain();
-	pipeline = rhi->InstantiateGraphicsPipeline();
-	vertShader = rhi->InstantiateShaderModule();
-	fragShader = rhi->InstantiateShaderModule();
+	renderer = new Renderer();
 
 	uint32_t glfwExtensionCount = 0;
 	const char** glfwExtensions = glfwGetRequiredInstanceExtensions(&glfwExtensionCount);;
@@ -51,258 +32,75 @@ void Application::InitAPI()
 	EnigmaRHI::WindowInfo windowInfo
 	{
 		.nativeInstance = GetModuleHandle(nullptr),
-		.nativeWindow = glfwGetWin32Window(mainWindow)
+		.nativeWindow = glfwGetWin32Window(window->GetHandle())
 	};
 
-	instance->Create(instanceInfo);
-	surface->Create(instance, windowInfo);
-	device->Create(instance, surface);
-	commandPool->Create(device);
-	swapChain->Create(device, surface, EnigmaRHI::Extent2D{WIDTH, HEIGHT});
+	renderer->InitRHI(instanceInfo, windowInfo, WIDTH, HEIGHT);
+	renderer->CreateRendererData();
 
-	EnigmaRHI::BindingLayoutDesc layoutDesc;
-	layoutDesc.items = 
-	{
-		{ 0,  EnigmaRHI::EBindingType::UNIFORM_BUFFER,           EnigmaRHI::EShaderType::VERTEX },
-		{ 1,  EnigmaRHI::EBindingType::UNIFORM_BUFFER,           EnigmaRHI::EShaderType::VERTEX },
-		{ 2,  EnigmaRHI::EBindingType::COMBINED_IMAGE_SAMPLER,   EnigmaRHI::EShaderType::FRAGMENT },
-	};
-	bindingLayout = device->CreateBindingLayout(layoutDesc);
+	imgui->InitImGui(window, renderer->GetDevice(), renderer->GetInstance(), renderer->GetSwapChain());
 
-	vertShader->Create(device, "Assets/Shaders/vert.spv");
-	fragShader->Create(device, "Assets/Shaders/frag.spv");
-
-	EnigmaRHI::VertexBindingDesc vBinding
-	{
-		.binding = 0,
-		.stride = sizeof(Vertex),
-		.inputRate = EnigmaRHI::EVertexInputRate::PER_VERTEX
-	};
-
-	std::vector<EnigmaRHI::VertexAttributeDesc> vAttributes;
-
-	vAttributes.push_back(EnigmaRHI::VertexAttributeDesc{ .location = 0, .binding = 0, .format = EnigmaRHI::EVertexFormat::FLOAT3, .offset = offsetof(Vertex, pos)});
-	vAttributes.push_back(EnigmaRHI::VertexAttributeDesc{ .location = 1, .binding = 0, .format = EnigmaRHI::EVertexFormat::FLOAT3, .offset = offsetof(Vertex, color)});
-	vAttributes.push_back(EnigmaRHI::VertexAttributeDesc{ .location = 2, .binding = 0, .format = EnigmaRHI::EVertexFormat::FLOAT2, .offset = offsetof(Vertex, texCoord)});
-
-	EnigmaRHI::GraphicsPipelineDesc gp
-	{
-		.vertexBindings = {vBinding},
-		.vertexAttributes = vAttributes,
-		.blendStates = {EnigmaRHI::ColorBlendAttachmentState{}},
-		.colorFormats = { swapChain->GetSwapChainImageFormat() },
-		.depthFormat = device->FindDepthFormat(),
-	};
-
-	EnigmaRHI::Shader shader
-	{
-		.vertShader = vertShader,
-		.fragShader = fragShader,
-	};
-
-	pipeline->Create(gp, shader, device, bindingLayout);
-
-	cam = new Camera(swapChain->GetSwapChainExtent().width, swapChain->GetSwapChainExtent().height);
-	cam->CreateCameraDataBuffer(device);
+	EnigmaRHI::Extent2D extent = renderer->GetSwapChainExtent();
+	cam = new Camera(extent.width, extent.height);
+	cam->CreateCameraDataBuffer(renderer->GetDevice());
 
 	renderObjets.push_back(CreateObject(MODEL_PATH, TEXTURE_PATH, glm::vec3(0.f, 0.f, 0.f), 90.f, glm::vec3(1.f, 1.f, 1.f)));
 	renderObjets.push_back(CreateObject(MODEL_PATH2, TEXTURE_PATH2, glm::vec3(5.f, 0.f, 1.f), 0.f, glm::vec3(0.5f, 0.5f, 0.5f)));
-
-	for (int i = 0; i < frameFences.size(); i++)
-	{
-		frameFences[i] = device->CreateFence(true);
-	}
-
-	CreateDepthImage();
 }
 
-void Application::CreateDepthImage()
-{
-	if (depthImage)
-	{
-		device->DeleteImage(depthImage);
-		depthImage = nullptr;
-	}
-
-	EnigmaRHI::ImageDesc depthDesc
-	{
-		.type = EnigmaRHI::EImageType::TYPE_2D,
-		.viewType = EnigmaRHI::EImageViewType::VIEW_2D,
-		.format = device->FindDepthFormat(),
-		.usage = EnigmaRHI::EImageUsage::DEPTH_STENCIL_ATTACHMENT,
-		.extent = swapChain->GetSwapChainExtent(),
-		.mipLevels = 1,
-	};
-	depthImage = device->CreateImage(depthDesc);
-}
-
-void Application::MainLoop()
-{
-	while (!glfwWindowShouldClose(mainWindow)) 
-	{
-		glfwPollEvents();
-		DrawFrame();
-	}
-
-	device->WaitIdle();
-}
-
-void Application::CleanUp()
-{
-	for (auto* fence : frameFences)
-		device->DeleteFence(fence);
-
-	for (RenderObject* o : renderObjets)
-	{
-		for (auto b : o->frameSets)
-		{
-			device->DeleteBindingSet(b);
-		}
-
-		device->DeleteImage(o->texture);
-		o->model->Destroy(device);
-		delete o->model;
-	}
-
-	device->DeleteBindingLayout(bindingLayout);
-
-	device->DeleteImage(depthImage);
-
-	cam->Destroy(device);
-	pipeline->Destroy(device);
-	swapChain->Destroy(device);
-	commandPool->Destroy(device);
-	fragShader->Destroy(device);
-	vertShader->Destroy(device);
-	device->Destroy();
-	surface->Destroy(instance);
-	instance->Destroy();
-
-	rhi->DeleteSwapChain(swapChain);
-	rhi->DeleteShaderModule(fragShader);
-	rhi->DeleteShaderModule(vertShader);
-	rhi->DeletePipeline(pipeline);
-	//delete model;
-	delete cam;
-	rhi->DeleteCommandPool(commandPool);
-	rhi->DeleteDevice(device);
-	rhi->DeleteSurface(surface);
-	rhi->DeleteInstance(instance);
-	delete rhi;
-
-	glfwDestroyWindow(mainWindow);
-	glfwTerminate();
-}
 
 void Application::DrawFrame()
 {
-	EnigmaRHI::IQueue& queue = device->GetQueue(ECommandQueueType::GRAPHICS);
-
-	if(!frameFences[frame]->Wait(device))
-		LOG_FATAL(ELogCategory::VULKAN, "Failed to wait for fence!");
-
-	if (swapChain->Acquire(device, frame) == EnigmaRHI::EAcquireResult::OUT_OF_DATE)
+	renderer->BeginFrame();
+	if (!renderer->AquireNextFrame())
 	{
 		ResizeSwapChain();
 		return;
 	}
 
-	EnigmaRHI::Extent2D extent = swapChain->GetSwapChainExtent();
+	uint32_t frame = renderer->GetCurrentFrame();
+	EnigmaRHI::ICommandBuffer* cmd = renderer->GetCommandPool()->GetCommandBuffer(frame);
+	EnigmaRHI::Extent2D extent = renderer->GetSwapChainExtent();
+	EnigmaRHI::IDevice* device = renderer->GetDevice();
 
-	frameFences[frame]->Reset(device);
+	renderer->InitFrame(cmd, extent);
+	imgui->NewFrame();
 
-	cam->UpdateCameraDataBuffer(device, frame, extent, mainWindow);
-	
+	cam->UpdateCameraDataBuffer(device, frame, extent, window->GetHandle());
+
 	for (int i = 0; i < renderObjets.size(); i++)
 	{
 		renderObjets[i]->model->UpdateDataBuffer(device, frame, renderObjets[i]->T, renderObjets[i]->R, renderObjets[i]->S);
 	}
-	
-	EnigmaRHI::ICommandBuffer* cmd = commandPool->GetCommandBuffer(frame);
-
-	cmd->Begin();
-
-	EnigmaRHI::Viewport viewport
-	{
-		.x = 0.0f,
-		.y = 0.0f,
-		.width = (float)extent.width,
-		.height = (float)extent.height,
-		.minDepth = 0.0f,
-		.maxDepth = 1.0f,
-	};
-
-	EnigmaRHI::Rect2D scissor
-	{
-		.offset = { 0, 0 },
-		.extent = extent,
-	};
-
-	EnigmaRHI::RenderingAttachment attachement
-	{
-		.image = swapChain->GetCurrentImage(),
-		.clearColor = {0, 0, 0, 0},
-	};
-
-	EnigmaRHI::RenderingAttachment depthAttachment
-	{
-		.image = depthImage,
-		.imageLayout = EnigmaRHI::EImageLayout::DEPTH_ATTACHMENT_OPTIMAL,
-		.loadOp = EnigmaRHI::ELoadOp::CLEAR,
-		.storeOp = EnigmaRHI::EStoreOp::DONT_CARE,
-		.clearDepth = 1.0f,
-	};
-	
-	EnigmaRHI::RenderingInfo info
-	{
-		.renderArea = {.offset = {0, 0}, .extent = extent},
-		.colorAttachments = {attachement},
-		.depthAttachment = &depthAttachment,
-	};
-
-	cmd->TransitionImage(swapChain->GetCurrentImage(), EnigmaRHI::EImageLayout::COLOR_ATTACHMENT_OPTIMAL);
-	cmd->TransitionImage(depthImage, EnigmaRHI::EImageLayout::DEPTH_STENCIL_ATTACHMENT_OPTIMAL);
-
-	cmd->BeginRendering(info);
-	cmd->BindPipeline(pipeline);
-	cmd->SetViewport(viewport);
-	cmd->SetScissor(scissor);
 
 	for (int i = 0; i < renderObjets.size(); i++)
 	{
-		cmd->BindBindingSet(pipeline, renderObjets[i]->frameSets[frame]);
+		cmd->BindBindingSet(renderer->GetPipeline(), renderObjets[i]->frameSets[frame]);
 		renderObjets[i]->model->Render(cmd);
 	}
 
-	cmd->EndRendering();
+	imgui->RenderDemoScene(cmd);
 
-	cmd->TransitionImage(swapChain->GetCurrentImage(), EnigmaRHI::EImageLayout::PRESENT_SRC);
-	
-	cmd->End();
-
-	queue.Submit(cmd, swapChain, frameFences[frame]);
-	
-	if (swapChain->Present(device, &queue) != EnigmaRHI::EPresentResult::SUCCESS)
+	EnigmaRHI::IQueue& queue = device->GetQueue(EnigmaRHI::ECommandQueueType::GRAPHICS);
+	renderer->EndFrame(cmd, queue);
+	if (!renderer->PresentFrame(queue))
 		ResizeSwapChain();
-
-	frame = (frame + 1) % EnigmaRHI::MAX_FRAMES_IN_FLIGHT;
-	device->NextFrame();
+	renderer->NextFrame();
 }
 
 void Application::ResizeSwapChain()
 {
 	int w = 0, h = 0;
-	glfwGetFramebufferSize(mainWindow, &w, &h);
-    while ((w == 0 || h == 0) && !glfwWindowShouldClose(mainWindow)) 
+	glfwGetFramebufferSize(window->GetHandle(), &w, &h);
+    while ((w == 0 || h == 0) && !glfwWindowShouldClose(window->GetHandle())) 
 	{
-        glfwGetFramebufferSize(mainWindow, &w, &h);
+        glfwGetFramebufferSize(window->GetHandle(), &w, &h);
         glfwWaitEvents();
     }
-    if (glfwWindowShouldClose(mainWindow))
+    if (glfwWindowShouldClose(window->GetHandle()))
         return;
 
-	swapChain->Resize(device, surface, EnigmaRHI::Extent2D{ (uint32_t)w, (uint32_t)h });
-	CreateDepthImage();
+	renderer->Resize(EnigmaRHI::Extent2D{ (uint32_t)w, (uint32_t)h });
 }
 
 RenderObject* Application::CreateObject(const char* modelPath, const char* texturePath, glm::vec3 translate, float rotate, glm::vec3 scale)
@@ -342,11 +140,11 @@ RenderObject* Application::CreateObject(const char* modelPath, const char* textu
 		.mipLevels = tex.mipLevels,
 	};
 
-	obj->texture = device->CreateImageWithData(commandPool, imageDesc, tex.pixels);
+	obj->texture = renderer->GetDevice()->CreateImageWithData(renderer->GetCommandPool(), imageDesc, tex.pixels);
 
 	obj->model = new Model();
 	obj->model->LoadModel(modelPath);
-	obj->model->Create(device, commandPool);
+	obj->model->Create(renderer->GetDevice(), renderer->GetCommandPool());
 
 	for (size_t i = 0; i < EnigmaRHI::MAX_FRAMES_IN_FLIGHT; i++)
 	{
@@ -359,7 +157,7 @@ RenderObject* Application::CreateObject(const char* modelPath, const char* textu
 			EnigmaRHI::BindingSetItem::Texture(2, obj->texture),
 		};
 
-		obj->frameSets[i] = device->CreateBindingSet(bindingLayout, setDesc);
+		obj->frameSets[i] = renderer->GetDevice()->CreateBindingSet(renderer->GetBindingLayout(), setDesc);
 	}
 
 	obj->T = glm::translate(glm::mat4(1.0f), translate);
@@ -367,4 +165,42 @@ RenderObject* Application::CreateObject(const char* modelPath, const char* textu
 	obj->S = glm::scale(glm::mat4(1.0f), scale);
 
 	return obj;
+}
+
+void Application::MainLoop()
+{
+	while (!glfwWindowShouldClose(window->GetHandle()))
+	{
+		glfwPollEvents();
+		DrawFrame();
+	}
+
+	renderer->GetDevice()->WaitIdle();
+}
+
+
+void Application::CleanUp()
+{
+	for (RenderObject* o : renderObjets)
+	{
+		for (auto b : o->frameSets)
+		{
+			renderer->GetDevice()->DeleteBindingSet(b);
+		}
+
+		renderer->GetDevice()->DeleteImage(o->texture);
+		o->model->Destroy(renderer->GetDevice());
+		delete o->model;
+	}
+
+
+	cam->Destroy(renderer->GetDevice());
+	delete cam;
+
+	imgui->Destroy();
+
+	renderer->DestroyRenderer();
+
+	window->Destroy();
+	delete window;
 }

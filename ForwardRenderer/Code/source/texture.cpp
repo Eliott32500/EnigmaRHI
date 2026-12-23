@@ -1,5 +1,4 @@
-// TextureLoader.cpp
-#define STB_IMAGE_IMPLEMENTATION   // dans UN SEUL .cpp du projet
+#define STB_IMAGE_IMPLEMENTATION
 #include <stb_image.h>
 
 #include "../include/texture.h"

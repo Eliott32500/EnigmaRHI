@@ -22,6 +22,8 @@ namespace EnigmaRHI
 		IImage* GetCurrentImage() override { return swapChainImages[currentImageIndex]; }
 		EImageFormat GetSwapChainImageFormat() override { return swapChainImageFormat; };
 		VkSwapchainKHR GetHandle() const { return swapChain; };
+		uint32_t GetImageCount() const { return static_cast<uint32_t>(swapChainImages.size()); }
+		uint32_t GetMinImageCount() const { return minImageCount; }
 
 		VulkanSwapChain& API_Vulkan() override { return (*this); }
 
@@ -47,5 +49,6 @@ namespace EnigmaRHI
 
 		uint32_t currentFrame = 0;
 		uint32_t currentImageIndex = 0;
+		uint32_t minImageCount = 0;
 	};
 }
