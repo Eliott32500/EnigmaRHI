@@ -28,9 +28,9 @@ void Renderer::CreateRendererData()
 	EnigmaRHI::BindingLayoutDesc layoutDesc;
 	layoutDesc.items =
 	{
-		{ 0,  EnigmaRHI::EBindingType::UNIFORM_BUFFER,           EnigmaRHI::EShaderType::VERTEX },
-		{ 1,  EnigmaRHI::EBindingType::UNIFORM_BUFFER,           EnigmaRHI::EShaderType::VERTEX },
-		{ 2,  EnigmaRHI::EBindingType::COMBINED_IMAGE_SAMPLER,   EnigmaRHI::EShaderType::FRAGMENT },
+		{ 0,  EnigmaRHI::EBindingType::UNIFORM_BUFFER,				EnigmaRHI::EShaderType::VERTEX },
+		{ 1,  EnigmaRHI::EBindingType::UNIFORM_BUFFER,				EnigmaRHI::EShaderType::VERTEX },
+		{ 2,  EnigmaRHI::EBindingType::COMBINED_IMAGE_SAMPLER,		EnigmaRHI::EShaderType::FRAGMENT },
 	};
 	bindingLayout = device->CreateBindingLayout(layoutDesc);
 

@@ -13,7 +13,7 @@ namespace EnigmaRHI
 
 		VulkanGraphicsPipeline() = default;
 
-		void Create(const GraphicsPipelineDesc& gp, const Shader& shader, IDevice* device, IBindingLayout* layout) override;
+		void Create(const GraphicsPipelineDesc& gp, const Shader& shader, IDevice* device, std::span<IBindingLayout* const> layouts) override;
 		void Destroy(IDevice* device) override;
 
 		VulkanPipeline& API_Vulkan() override { return pipeline; }

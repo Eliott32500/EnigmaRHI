@@ -2,6 +2,7 @@
 
 #include <iostream>
 #include <array>
+#include <span>
 #include "RHI/IDevice.h"
 #include "RHI/PipelineStates.h"
 #include "RHI/IShader.h"
@@ -52,7 +53,15 @@ namespace EnigmaRHI
 	public:
 
 		virtual ~IGraphicsPipeline() = default;
-		virtual void Create(const GraphicsPipelineDesc& gp, const Shader& shader, IDevice* device, IBindingLayout* layout) = 0;
+		virtual void Create(const GraphicsPipelineDesc& gp, const Shader& shader, IDevice* device, std::span<IBindingLayout* const> layouts) = 0;
+
+		void Create(const GraphicsPipelineDesc& gp, const Shader& shader, IDevice* device, IBindingLayout* const layout)
+		{
+			IBindingLayout* const layouts[] = { layout };
+
+			Create(gp, shader, device, layouts);
+		}
+
 		virtual void Destroy(IDevice* device) = 0;
 	};
 }

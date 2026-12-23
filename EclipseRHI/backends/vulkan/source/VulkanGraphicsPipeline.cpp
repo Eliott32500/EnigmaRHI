@@ -3,21 +3,19 @@
 #include "RHILog.h"
 #include "vulkan/include/types/VulkanDeviceCapabilities.h"
 #include "vulkan/include/VulkanBindingLayout.h"
+#include "vulkan/include/VulkanPipelineLayout.h"
 #include "vulkan/include/types/VulkanImageTypes.h"
 #include "vulkan/include/VulkanCheck.h"
 #include "vulkan/include/types/VulkanShaderTypes.h"
 #include <cstring>
 
-void EnigmaRHI::VulkanGraphicsPipeline::Create(const GraphicsPipelineDesc& gp, const Shader& shader, IDevice* device, IBindingLayout* layout)
+void EnigmaRHI::VulkanGraphicsPipeline::Create(const GraphicsPipelineDesc& gp, const Shader& shader, IDevice* device, std::span<IBindingLayout* const> layouts)
 {
 	if (pipeline.handle != VK_NULL_HANDLE || pipeline.layout != VK_NULL_HANDLE)
 		Destroy(device);
 
 	if (!shader.meshShader && !shader.vertShader)
 		LOG_FATAL(ELogCategory::VULKAN, "GraphicsPipeline::Create : Shader::vertShader or Shader::meshShader is required");
-
-	if (!layout)
-		LOG_FATAL(ELogCategory::VULKAN, "GraphicsPipeline::Create : binding layout is null");
 
 	pipeline.bindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
 
@@ -184,23 +182,8 @@ void EnigmaRHI::VulkanGraphicsPipeline::Create(const GraphicsPipelineDesc& gp, c
 	}
 
 	//Pipeline layout
-	VkDescriptorSetLayout setLayout = layout->API_Vulkan().GetHandle();
-
-	std::vector<VkPushConstantRange> pushRanges;
-	for (const auto& r : gp.pushConstants)
-		pushRanges.push_back({ Utilities::ToVulkanShaderType(r.stages), r.offset, r.size });
-
-	VkPipelineLayoutCreateInfo pipelineLayoutInfo
-	{
-		.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
-		.setLayoutCount = 1,
-		.pSetLayouts = &setLayout,
-		.pushConstantRangeCount = static_cast<uint32_t>(pushRanges.size()),
-		.pPushConstantRanges = pushRanges.empty() ? nullptr : pushRanges.data(),
-	};
-
-	VK_CHECK(vkCreatePipelineLayout(device->API_Vulkan().GetHandle(), &pipelineLayoutInfo, nullptr, &pipeline.layout),
-		"Failed to create pipeline layout");
+	pipeline.layout = Utilities::CreateVulkanPipelineLayout(device, layouts, gp.pushConstants, "GraphicsPipeline::Create");
+	pipeline.setCount = static_cast<uint32_t>(layouts.size());
 
 	VkPipelineDepthStencilStateCreateInfo depthStencil = Utilities::ToVulkanDepthStencilPipelineState(gp.depthStencilState);
 
@@ -283,6 +266,7 @@ void EnigmaRHI::VulkanGraphicsPipeline::Destroy(IDevice* device)
 
 	pipeline.handle = VK_NULL_HANDLE;
 	pipeline.layout = VK_NULL_HANDLE;
+	pipeline.setCount = 0;
 }
 
 std::vector<VkPipelineShaderStageCreateInfo> EnigmaRHI::VulkanGraphicsPipeline::CreateShaderInfo(const Shader& shader, const DeviceFeatures& features)

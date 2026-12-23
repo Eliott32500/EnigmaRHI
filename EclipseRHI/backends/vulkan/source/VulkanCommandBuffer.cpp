@@ -3,6 +3,7 @@
 #include "vulkan/include/VulkanGraphicsPipeline.h"
 #include "vulkan/include/VulkanBindingSet.h"
 #include "RHILog.h"
+#include <format>
 #include "RHI/types/CommonTypes.h"
 #include "vulkan/include/types/VulkanPipelineTypes.h"
 #include "vulkan/include/types/VulkanShaderTypes.h"
@@ -160,6 +161,10 @@ void EnigmaRHI::VulkanCommandBuffer::BindPipeline(IPipeline* pipeline)
 void EnigmaRHI::VulkanCommandBuffer::BindBindingSet(IPipeline* pipeline, IBindingSet* set, uint32_t setIndex)
 {
     auto& vkPipeline = pipeline->API_Vulkan();
+
+    if (setIndex >= vkPipeline.setCount)
+        LOG_FATAL(ELogCategory::VULKAN, std::format("BindBindingSet : set index {} but the pipeline layout only has {} set(s)", setIndex, vkPipeline.setCount));
+
     VkDescriptorSet vkSet = set->API_Vulkan().GetHandle();
 
     vkCmdBindDescriptorSets(commandBuffer, vkPipeline.bindPoint, vkPipeline.layout, setIndex, 1, &vkSet, 0, nullptr);
