@@ -13,8 +13,8 @@ void EnigmaRHI::VulkanGraphicsPipeline::Create(const GraphicsPipelineDesc& gp, c
 	if (pipeline.handle != VK_NULL_HANDLE || pipeline.layout != VK_NULL_HANDLE)
 		Destroy(device);
 
-	if (!shader.vertShader)
-		LOG_FATAL(ELogCategory::VULKAN, "GraphicsPipeline::Create : Shader::vertShader is required");
+	if (!shader.meshShader && !shader.vertShader)
+		LOG_FATAL(ELogCategory::VULKAN, "GraphicsPipeline::Create : Shader::vertShader or Shader::meshShader is required");
 
 	if (!layout)
 		LOG_FATAL(ELogCategory::VULKAN, "GraphicsPipeline::Create : binding layout is null");
@@ -79,11 +79,15 @@ void EnigmaRHI::VulkanGraphicsPipeline::Create(const GraphicsPipelineDesc& gp, c
 	VkPipelineVertexInputStateCreateInfo vertexInputInfo
 	{
 		.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
-		.vertexBindingDescriptionCount = static_cast<uint32_t>(bindings.size()),
-		.pVertexBindingDescriptions = bindings.data(),
-		.vertexAttributeDescriptionCount = static_cast<uint32_t>(attributes.size()),
-		.pVertexAttributeDescriptions = attributes.data()
 	};
+
+	if (!shader.meshShader)
+	{
+		vertexInputInfo.vertexBindingDescriptionCount = static_cast<uint32_t>(bindings.size());
+		vertexInputInfo.pVertexBindingDescriptions = bindings.data();
+		vertexInputInfo.vertexAttributeDescriptionCount = static_cast<uint32_t>(attributes.size());
+		vertexInputInfo.pVertexAttributeDescriptions = attributes.data();
+	}
 
 	std::vector<VkDynamicState> dynamicStates = Utilities::ToVulkanDynamicStates(gp.dynamicStates);
 
@@ -127,18 +131,20 @@ void EnigmaRHI::VulkanGraphicsPipeline::Create(const GraphicsPipelineDesc& gp, c
 	VkPipelineInputAssemblyStateCreateInfo inputAssembly
 	{
 		.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO,
-		.topology = Utilities::ToVulkanTopology(gp.topologyMode),
-		.primitiveRestartEnable = primitiveRestart ? VK_TRUE : VK_FALSE,
 	};
+
+	if (!shader.meshShader)
+	{
+		inputAssembly.topology = Utilities::ToVulkanTopology(gp.topologyMode);
+		inputAssembly.primitiveRestartEnable = primitiveRestart ? VK_TRUE : VK_FALSE;
+	}
 
 	//Viewport
 	VkPipelineViewportStateCreateInfo viewportState
 	{
 		.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO,
 		.viewportCount = gp.viewportCount,
-		//.pViewports = &viewport,
 		.scissorCount = gp.scissorCount,
-		//.pScissors = &scissor,
 	};
 
 	//Rasterization
@@ -342,6 +348,32 @@ std::vector<VkPipelineShaderStageCreateInfo> EnigmaRHI::VulkanGraphicsPipeline::
 		};
 
 		shaderStages.push_back(geomShaderStageInfo);
+	}
+
+	if (shader.meshShader)
+	{
+		VkPipelineShaderStageCreateInfo meshShaderStageInfo
+		{
+			.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+			.stage = VK_SHADER_STAGE_MESH_BIT_EXT,
+			.module = shader.meshShader->API_Vulkan().GetHandle(),
+			.pName = shader.meshShader->GetEntryName(),
+		};
+
+		shaderStages.push_back(meshShaderStageInfo);
+	}
+
+	if (shader.taskShader)
+	{
+		VkPipelineShaderStageCreateInfo taskShaderStageInfo
+		{
+			.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+			.stage = VK_SHADER_STAGE_TASK_BIT_EXT,
+			.module = shader.taskShader->API_Vulkan().GetHandle(),
+			.pName = shader.taskShader->GetEntryName(),
+		};
+
+		shaderStages.push_back(taskShaderStageInfo);
 	}
 
 	return shaderStages;

@@ -41,6 +41,8 @@ namespace EnigmaRHI
         virtual void Draw(uint32_t vertexCount, uint32_t instanceCount = 1, uint32_t firstVertex = 0, uint32_t firstInstance = 0) = 0;
         virtual void PushConstants(IPipeline* pipeline, EShaderType stages, uint32_t offset, uint32_t size, const void* data) = 0;
 
+        virtual void DrawMeshTasks(uint32_t groupCountX, uint32_t groupCountY, uint32_t groupCountZ) = 0;
+
         virtual void Dispatch(uint32_t groupCountX, uint32_t groupCountY = 1, uint32_t groupCountZ = 1) = 0;
 
         virtual void TransitionImage(IImage* image, EImageLayout newLayout) = 0;

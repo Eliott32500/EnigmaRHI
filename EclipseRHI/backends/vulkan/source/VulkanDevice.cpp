@@ -130,7 +130,7 @@ namespace EnigmaRHI
         functions.vkGetDeviceProcAddr = vkGetDeviceProcAddr;
 
         VmaAllocatorCreateInfo info{};
-        info.physicalDevice = physicalVulkanDevice.Handle();
+        info.physicalDevice = physicalVulkanDevice.GetHandle();
         info.device = logicalDevice;
         info.instance = instance;
         info.vulkanApiVersion = VK_API_VERSION_1_3;
@@ -159,7 +159,7 @@ namespace EnigmaRHI
         }
 
         VkPhysicalDeviceFeatures supported{};
-        vkGetPhysicalDeviceFeatures(physicalVulkanDevice.Handle(), &supported);
+        vkGetPhysicalDeviceFeatures(physicalVulkanDevice.GetHandle(), &supported);
 
         DeviceFeatures required = GetRequiredFeatures();
         required.fillModeNonSolid = supported.fillModeNonSolid == VK_TRUE;
@@ -182,11 +182,20 @@ namespace EnigmaRHI
         enabledFeatures.independentBlend = required.independentBlend ? VK_TRUE : VK_FALSE;
         enabledFeatures.depthClamp = required.depthClamp ? VK_TRUE : VK_FALSE;
 
+        VkPhysicalDeviceMeshShaderFeaturesEXT fMesh
+        {
+            .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MESH_SHADER_FEATURES_EXT,
+            .taskShader = required.taskShader ? VK_TRUE : VK_FALSE,
+            .meshShader = required.meshShader ? VK_TRUE : VK_FALSE,
+        };
+
         VkPhysicalDeviceVulkan13Features f13
         {
             .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES,
+            .pNext = &fMesh,
             .synchronization2 = required.synchronization2 ? VK_TRUE : VK_FALSE,
             .dynamicRendering = required.dynamicRendering ? VK_TRUE : VK_FALSE,
+            .maintenance4 = required.maintenance4 ? VK_TRUE : VK_FALSE,
         };
 
         VkPhysicalDeviceVulkan12Features f12
@@ -213,7 +222,7 @@ namespace EnigmaRHI
             .pEnabledFeatures = nullptr,
         };
 
-        VK_CHECK(vkCreateDevice(physicalVulkanDevice.Handle(), &createInfo, nullptr, &logicalDevice), "Failed to create logical device");
+        VK_CHECK(vkCreateDevice(physicalVulkanDevice.GetHandle(), &createInfo, nullptr, &logicalDevice), "Failed to create logical device");
 
         capabilities.features = required;   // = ce qui est reellement active sur le device
 
@@ -290,7 +299,7 @@ namespace EnigmaRHI
         {
             //Mipmaps are generated with vkCmdBlitImage : if the format cannot be blitted/filtered -> keep a single level
             VkFormatProperties props;
-            vkGetPhysicalDeviceFormatProperties(physicalVulkanDevice.Handle(), Utilities::ToVulkanFormat(d.format), &props);
+            vkGetPhysicalDeviceFormatProperties(physicalVulkanDevice.GetHandle(), Utilities::ToVulkanFormat(d.format), &props);
 
             constexpr VkFormatFeatureFlags needed = VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT
                 | VK_FORMAT_FEATURE_BLIT_SRC_BIT | VK_FORMAT_FEATURE_BLIT_DST_BIT;

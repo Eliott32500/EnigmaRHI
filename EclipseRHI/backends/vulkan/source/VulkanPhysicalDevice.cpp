@@ -8,7 +8,7 @@
 
 namespace EnigmaRHI
 {
-    const std::vector<const char*> VulkanPhysicalDevice::requiredDeviceExtensions = { VK_KHR_SWAPCHAIN_EXTENSION_NAME };
+    const std::vector<const char*> VulkanPhysicalDevice::requiredDeviceExtensions = { VK_KHR_SWAPCHAIN_EXTENSION_NAME, VK_EXT_MESH_SHADER_EXTENSION_NAME };
 
     void VulkanPhysicalDevice::Pick(VulkanInstance* instance, VulkanSurface* surface)
     {
@@ -79,9 +79,15 @@ namespace EnigmaRHI
 
     bool VulkanPhysicalDevice::SupportsRequiredFeatures(VkPhysicalDevice device, const DeviceFeatures& required)
     {
+        VkPhysicalDeviceMeshShaderFeaturesEXT fMesh
+        {
+            .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MESH_SHADER_FEATURES_EXT,
+        };
+
         VkPhysicalDeviceVulkan13Features f13
         {
             .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES,
+            .pNext = &fMesh,
         };
 
         VkPhysicalDeviceVulkan12Features f12
@@ -111,7 +117,9 @@ namespace EnigmaRHI
         return Check(required.samplerAnisotropy, f2.features.samplerAnisotropy, "samplerAnisotropy")
             && Check(required.dynamicRendering, f13.dynamicRendering, "dynamicRendering")
             && Check(required.synchronization2, f13.synchronization2, "synchronization2")
-            && Check(required.timelineSemaphore, f12.timelineSemaphore, "timelineSemaphore");
+            && Check(required.timelineSemaphore, f12.timelineSemaphore, "timelineSemaphore")
+            && Check(required.taskShader, fMesh.taskShader, "taskShader")
+            && Check(required.maintenance4, f13.maintenance4, "maintenance4");
     }
 
     bool VulkanPhysicalDevice::CheckDeviceExtensionSupport(VkPhysicalDevice device)

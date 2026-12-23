@@ -14,8 +14,8 @@ namespace EnigmaRHI
         COMBINED_IMAGE_SAMPLER,		//texture + sampler in  a unique descritor (sampler2D)
         SAMPLED_IMAGE,				//texture only   (texture2D)
         SAMPLER,					//sampler only    (sampler)
-        UNIFORM_BUFFER,
-        STORAGE_BUFFER,
+		UNIFORM_BUFFER,				//UBO
+		STORAGE_BUFFER,				//SSBO
 	};
 
 	struct BindingLayoutItem
@@ -59,6 +59,11 @@ namespace EnigmaRHI
 		static BindingSetItem Sampler(uint32_t slot, ISampler* s)
 		{
 			return { slot, EBindingType::SAMPLER, nullptr, nullptr, 0, 0, s };
+		}
+
+		static BindingSetItem StorageBuffer(uint32_t slot, IBuffer* b, size_t offset = 0, size_t range = 0)
+		{
+			return { slot, EBindingType::STORAGE_BUFFER, b, nullptr, offset, range };
 		}
 	};
 

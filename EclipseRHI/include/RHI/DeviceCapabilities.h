@@ -41,12 +41,16 @@ namespace EnigmaRHI
         float lineWidthLimits[2] = { 1.0f, 1.0f };
     };
 
+    // Features that are required for the application to run
     struct DeviceFeatures
     {
         bool samplerAnisotropy = true;
         bool dynamicRendering = true;
         bool synchronization2 = true;
         bool timelineSemaphore = true;
+        bool meshShader = false;          // Shader::meshShader
+        bool taskShader = false;          // Shader::taskShader
+        bool maintenance4 = true;
 
         // Enable only if the device supports these features
         bool fillModeNonSolid = false;   // EPolygonMode::LINE / POINT
@@ -54,7 +58,7 @@ namespace EnigmaRHI
         bool depthBounds = false;        // depthBoundsTestEnable / SetDepthBounds
         bool sampleRateShading = false;  // sampleShadingEnable
         bool geometryShader = false;     // Shader::geomShader
-        bool tessellationShader = false;
+        bool tessellationShader = false; // Shader::tessControlShader / Shader::tessEvalShader
         bool depthClamp = false;         // RasterizerPipelineState::depthClampEnable
         bool independentBlend = false;   // different ColorBlendAttachmentState per color attachment (MRT)
     };
@@ -66,6 +70,9 @@ namespace EnigmaRHI
             .dynamicRendering = true,
             .synchronization2 = true,
             .timelineSemaphore = true,
+            .meshShader = true,
+            .taskShader = true,
+            .maintenance4 = true,
         };
     }
 

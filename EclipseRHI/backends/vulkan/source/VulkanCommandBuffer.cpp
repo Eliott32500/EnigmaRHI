@@ -175,12 +175,9 @@ void EnigmaRHI::VulkanCommandBuffer::BindVertexBuffer(IBuffer* buffer, size_t of
 
 void EnigmaRHI::VulkanCommandBuffer::BindIndexBuffer(IBuffer* buffer, size_t offset, EIndexType type)
 {
-    vkCmdBindIndexBuffer(
-        commandBuffer,
-        buffer->API_Vulkan().GetHandle(),
-        offset,
-        Utilities::ToVkIndexType(type)
-    );
+    VkBuffer indexBuffer = buffer->API_Vulkan().GetHandle();
+
+    vkCmdBindIndexBuffer(commandBuffer, indexBuffer, offset, Utilities::ToVkIndexType(type));
 }
 
 void EnigmaRHI::VulkanCommandBuffer::DrawIndexed(
@@ -206,6 +203,11 @@ void EnigmaRHI::VulkanCommandBuffer::PushConstants(IPipeline* pipeline, EShaderT
 void EnigmaRHI::VulkanCommandBuffer::Dispatch(uint32_t groupCountX, uint32_t groupCountY, uint32_t groupCountZ)
 {
     vkCmdDispatch(commandBuffer, groupCountX, groupCountY, groupCountZ);
+}
+
+void EnigmaRHI::VulkanCommandBuffer::DrawMeshTasks(uint32_t groupCountX, uint32_t groupCountY, uint32_t groupCountZ)
+{
+    vkCmdDrawMeshTasksEXT(commandBuffer, groupCountX, groupCountY, groupCountZ);
 }
 
 void EnigmaRHI::VulkanCommandBuffer::TransitionImage(IImage* image, EImageLayout newLayout)

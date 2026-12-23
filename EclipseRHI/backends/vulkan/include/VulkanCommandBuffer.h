@@ -30,6 +30,8 @@ namespace EnigmaRHI
         void PushConstants(IPipeline* pipeline, EShaderType stages, uint32_t offset, uint32_t size, const void* data) override;
         void Dispatch(uint32_t groupCountX, uint32_t groupCountY, uint32_t groupCountZ) override;
 
+        void DrawMeshTasks(uint32_t groupCountX, uint32_t groupCountY, uint32_t groupCountZ) override;
+
         void TransitionImage(IImage* image, EImageLayout newLayout) override;
 
         void SetViewport(const Viewport& viewport) override;

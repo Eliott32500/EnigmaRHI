@@ -33,7 +33,7 @@ namespace EnigmaRHI
     public:
         void Pick(VulkanInstance* instance, VulkanSurface* surface);
 
-        VkPhysicalDevice Handle() const { return handle; }
+        VkPhysicalDevice GetHandle() const { return handle; }
         const QueueFamilyIndices& Queues() const { return queueFamilies; }
 
         VkPhysicalDeviceLimits GetLimits() const { return properties.limits; }
